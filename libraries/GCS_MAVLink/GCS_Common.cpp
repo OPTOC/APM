@@ -3934,7 +3934,7 @@ void GCS_MAVLINK::handle_heartbeat(const mavlink_message_t &msg) const
         gcs().sysid_myggcs_seen(AP_HAL::millis());
     }
 }
-
+//FOLLOW 添加获取MAVLINK包
 void  GCS_MAVLINK::handle_gps_raw(const mavlink_message_t &msg) 
 {
     SB_Follow *sb_follow = AP::sb_follow();
@@ -3947,7 +3947,7 @@ void  GCS_MAVLINK::handle_gps_raw(const mavlink_message_t &msg)
         sb_follow->start_data_sim.target_loc.lng = gps_raw_int.lon;
         sb_follow->start_data_sim.target_loc.alt = -gps_raw_int.alt;
         sb_follow->start_data_sim.target_speed = gps_raw_int.vel;
-        sb_follow->start_data_sim.target_yaw = gps_raw_int.yaw;
+        sb_follow->start_data_sim.target_yaw = gps_raw_int.yaw * 0.01;
         sb_follow->target_sysid = gps_raw_int.hdg_acc * 0.1;
         sb_follow->formation_mode = gps_raw_int.hdg_acc % 10;
     }

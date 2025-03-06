@@ -50,6 +50,7 @@ float PID::get_pid(float error, float scaler)
 		// the integrator gets a chance to correct itself
 		reset_I();
     }
+
     _last_t = tnow;
 
     delta_time = (float)dt * 0.001f;
@@ -96,10 +97,10 @@ float PID::get_pid(float error, float scaler)
     // Compute integral component if time has elapsed
     if ((fabsf(_ki) > 0) && (dt > 0)) {
         _integrator             += (error * _ki) * scaler * delta_time;
-        if (_integrator < -_imax) {
-            _integrator = -_imax;
-        } else if (_integrator > _imax) {
-            _integrator = _imax;
+        if (_integrator < -_imax * scaler_i) {
+            _integrator = -_imax * scaler_i;
+        } else if (_integrator > _imax * scaler_i) {
+            _integrator = _imax * scaler_i;
         }
         _pid_info.I = _integrator;
         output                          += _integrator;
@@ -117,6 +118,11 @@ PID::reset_I()
 	// derivative value is not valid
     _last_derivative = NAN;
     _pid_info.I = 0;
+}
+void        
+PID::set_scaler_I(float scaler)
+{
+    scaler_i = scaler;
 }
 
 void PID::reset() {

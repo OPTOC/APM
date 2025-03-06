@@ -40,6 +40,10 @@ void Plane::set_control_channels(void)
         SRV_Channels::set_angle(SRV_Channel::k_throttleRight, 100);
     }
 
+    //获取aux跟随模式 以及获取切换跟随机号新增
+    channel_sb_target_type = rc().find_channel_for_option(RC_Channel::AUX_FUNC::SB_TARGET_TYPE);
+    channel_sb_follow = rc().find_channel_for_option(RC_Channel::AUX_FUNC::SB_FOLLOW);
+
     // update flap and airbrake channel assignment
     channel_flap     = rc().find_channel_for_option(RC_Channel::AUX_FUNC::FLAP);
     channel_airbrake = rc().find_channel_for_option(RC_Channel::AUX_FUNC::AIRBRAKE);
@@ -194,7 +198,8 @@ void Plane::read_radio()
     throttle_nudge = 0;
     if (g.throttle_nudge
         && channel_throttle->get_control_in() > 50
-        && stickmixing) {
+        && stickmixing //自动模式下油门值获取
+        && plane.control_mode->mode_number() != Mode::Number::GUIDED) { //FOLLOW 由于不行让GUIDED模式下获取油门
         float nudge = (channel_throttle->get_control_in() - 50) * 0.02f;
         if (ahrs.using_airspeed_sensor()) {
             airspeed_nudge_cm = (aparm.airspeed_max - aparm.airspeed_cruise) * nudge * 100;
@@ -229,8 +234,8 @@ int16_t Plane::rudder_input(void)
         // the user does not want any input except in these modes
         return 0;
     }
-
-    if (stick_mixing_enabled()) {
+    //FOLLOW GUIDED模式下不给获取
+    if (stick_mixing_enabled() && plane.control_mode->mode_number() != Mode::Number::GUIDED) {
         return channel_rudder->get_control_in();
     }
 

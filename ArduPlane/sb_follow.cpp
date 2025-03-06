@@ -7,8 +7,21 @@ void Plane::sb_follow_init()
 }
 void Plane::sb_follow_update()
 {
+    //获取一些plane数据
+    plane.sb_follow.fiy_mode = plane.control_mode->mode_number(); //获取当前的飞行模式
+    
     Location target_loc = plane.sb_follow.target_loc; //获取目标位置
     int16_t offset_target_yaw;     //偏移yaw角
+
+    if(plane.channel_throttle != nullptr)
+        sb_follow.throttle_input = (plane.channel_throttle->get_control_in() * 0.01f - 0.5f) * 2; //获取遥控器输入
+    if(plane.channel_rudder != nullptr)
+        sb_follow.yaw_input = plane.channel_rudder->norm_input(); //获取遥控器输入
+    if(plane.channel_sb_follow != nullptr)
+        sb_follow.follow_mode = ((plane.channel_sb_follow->get_radio_in() + 100) * 0.0015 ); //获取跟随模式
+    if(plane.channel_sb_target_type != nullptr)
+        sb_follow.target_follow_type = ((plane.channel_sb_target_type->get_radio_in() + 100) * 0.0015 );
+
 #if DEBUG_SIM_GPS //仿真测试使用 作用：自动切换模式以及解锁
     if(AP_Notify::flags.gps_fusion && AP_Notify::flags.pre_arm_check \
     && plane.control_mode->mode_number() != Mode::Number::GUIDED) //解锁
@@ -30,7 +43,7 @@ void Plane::sb_follow_update()
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
     target_loc.offset_bearing(offset_target_yaw, plane.sb_follow.target_offset_distance);
     //实现与僚机保持一定的高度差
-    target_loc.alt =  plane.sb_follow.curr_home_loc.alt + target_loc.alt +  plane.sb_follow.offset_alt * 100;
+    target_loc.alt =  plane.sb_follow.curr_home_loc.alt + target_loc.alt +  plane.sb_follow._alt_diff * 100;
 
 #ifdef DEBUG_GUIDED_DATA
     DBGF("guided:  a:%d %d",target_loc.alt, offset_target_yaw);

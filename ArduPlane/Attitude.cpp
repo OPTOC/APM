@@ -456,8 +456,19 @@ void Plane::calc_throttle()
         SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0.0);
         return;
     }
+    float commanded_throttle;
+    float speed_throttle;
+    if(plane.sb_follow.fiy_mode == Mode::Number::GUIDED && plane.sb_follow.control_data_update(&speed_throttle,0) == SB_Follow::SB_FOLLOW_OK)    
+    {
+        
+        commanded_throttle = TECS_controller.get_throttle_demand() + speed_throttle;
 
-    float commanded_throttle = TECS_controller.get_throttle_demand();
+    }else{
+
+        commanded_throttle = TECS_controller.get_throttle_demand();
+
+    }
+
     SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, commanded_throttle);
 }
 

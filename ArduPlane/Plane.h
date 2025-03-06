@@ -198,7 +198,9 @@ private:
     RC_Channel *channel_rudder;
     RC_Channel *channel_flap;
     RC_Channel *channel_airbrake;
-
+    //FOLLOW 新增控制通道控制
+    RC_Channel *channel_sb_follow;
+    RC_Channel *channel_sb_target_type;
 #if HAL_LOGGING_ENABLED
     AP_Logger logger;
 #endif
@@ -258,7 +260,7 @@ private:
 #endif
 
 #if SB_FOLLOW_ENABLED
-    SB_Follow sb_follow{g.sysid_this_mav};
+    SB_Follow sb_follow{aparm,g.sysid_this_mav};
 #endif
 #if HAL_RALLY_ENABLED
     // Rally Points

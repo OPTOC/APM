@@ -1484,7 +1484,7 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
     speed_accuracy(0, sacc);
 
     SB_Follow *sb_follow = AP::sb_follow();
-    uint8_t sys_m = sb_follow->curr_sysid * 10 + sb_follow->formation_mode;
+    uint8_t sys_m = sb_follow->curr_sysid * 10 + sb_follow->_from_mode;
     
     mavlink_msg_gps_raw_int_send(
         chan,

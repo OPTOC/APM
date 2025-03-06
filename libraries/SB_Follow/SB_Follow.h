@@ -1,5 +1,7 @@
 #pragma once
 
+//注释头部标识 FOLLOW
+
 #include <AP_AHRS/AP_AHRS.h>
 #include <AP_HAL/AP_HAL.h>
 #include <GCS_MAVLink/GCS.h>
@@ -9,7 +11,8 @@
 #include <AP_Math/AP_Math.h>
 #include <stdlib.h>
 #include <AP_Notify/AP_Notify.h>
-#include <AC_PID/AC_PI.h>
+// #include <AC_PID/AC_PI.h>
+#include <PID/PID.h>
 #include <AP_Scheduler/AP_Scheduler.h>
 
 //是否开启该类
@@ -34,11 +37,22 @@ private:
 
 public:
     //参数
+    static const struct AP_Param::GroupInfo var_info[];
 
+    AP_Int8  _from_mode;                // 队形模式 参数
+    AP_Int8  _alt_diff;                 //目标高度差
+    AP_Int8  _off_x;                    //队形x水平差距
+    AP_Int8  _off_y;                    //队形y水平差距
     //自身数据
+    AP_AHRS &ahrs = AP::ahrs(); //AHRS
     const int16_t &curr_sysid; //系统ID
+    const AP_FixedWing &aparm;  //获取飞控参数
+    uint8_t fiy_mode;           //获取当前模式
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
+
+    PID speed_pid_control{5.6, 1.5, 0.008, 30};
+    PID pos_pid_control{0.8, 0.05, 0.004, 15};;
     //目标数据
     Location target_loc;            //目标位置
     float target_speed;             //目标速度
@@ -49,9 +63,18 @@ public:
     uint8_t formation_mode;         //阵型模式
 
     //结合数据
+    int8_t follow_mode = 0;     //从机手控模式是否开启
+    int8_t target_follow_type;  //目标跟随机型
     int16_t target_bearing_yaw;    //与目标的夹角
     int16_t target_offset_distance = 50; //目标偏移距离
-    int16_t offset_alt = -10;             //偏移高度
+    int16_t target_distance_control = 20; //目标距离
+    
+    float target_x_distance,target_y_distance; //从机队形距离
+    
+    float pitch_input, roll_input,throttle_input, yaw_input; //遥控器输入
+
+    float wander_radius;                              //GUIDED模式下，超过点的+该距离 进入游荡模式
+
     /*********************仿真数据**************************/
     start_data start_data_sim;
     
@@ -70,18 +93,40 @@ public:
         CONTROL_ERROR = 22,         //控制错误
         FORMATION_ERROR = 23,       //队形错误
     };
+    //队形模式
+    enum Mode_follow
+    {
+        LINE_MODE = 1,
+        TRIANGLE_MODE = 2,
+        FUNNEL_MODE = 3,
+        MANUAL_MODE = 4,
+        MODE_FOLLOW_MAX,
+    };
 
 
 
 public:
-    SB_Follow(const int16_t &sysid_in);
+    SB_Follow(const AP_FixedWing &parms,const int16_t &sysid_in);
     ~SB_Follow();
 
     //获取单例
     static SB_Follow    *get_singleton(void) { return _singleton; }
     //目标定位、惯性、标志等状态数据更新
     void target_status_data_update();
-
+    //控制数据更新
+    uint8_t control_data_update(float* speed_out, float dt);
+    //低通滤波器
+    float lowPassFilter(float input, float lastValue, float alpha);
+    //队形生成
+    uint8_t formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw);
+    //线性队形
+    void line_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float interval_distance);
+    //三角形
+    void triangle_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
+    //漏斗形
+    void funnel_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
+    //手动控制
+    void manual_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
 };
 
 namespace AP {
@@ -98,4 +143,5 @@ namespace AP {
 
 // #define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
-
+// #define DEBUG_CONTROL_DATA  //查看控制数据
+// #define DEBUG_FORM_DATA         //查看队形数据

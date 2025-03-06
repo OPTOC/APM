@@ -956,6 +956,12 @@ const AP_Param::Info Plane::var_info[] = {
     GOBJECT(rally,  "RALLY_",       AP_Rally),
 #endif
 
+#if SB_FOLLOW_ENABLED //自定义工具库功能
+    // @Group: SB
+    // @Path: ../libraries/SB_Follow/SB_Follow.cpp
+    GOBJECT(sb_follow,   "SBF_", SB_Follow),
+#endif
+
 #if HAL_NAVEKF2_AVAILABLE
     // @Group: EK2_
     // @Path: ../libraries/AP_NavEKF2/AP_NavEKF2.cpp
@@ -1215,6 +1221,8 @@ const AP_Param::GroupInfo ParametersG2::var_info[] = {
     // @Path: ../libraries/AC_PID/AC_PID.cpp
     AP_SUBGROUPINFO(guidedHeading, "GUIDED_", 28, ParametersG2, AC_PID),
 #endif // OFFBOARD_GUIDED == ENABLED
+
+
 
     // @Param: MAN_EXPO_ROLL
     // @DisplayName: Manual control expo for roll

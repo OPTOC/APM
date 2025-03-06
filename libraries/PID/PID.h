@@ -55,6 +55,8 @@ public:
     ///
     void        save_gains();
 
+    void        set_scaler_I(float scaler);
+
     /// @name	parameter accessors
     //@{
 
@@ -106,13 +108,15 @@ private:
     AP_Float        _kd;
     AP_Int16        _imax;
 
+    float           scaler_i = 1;
+
     float           _integrator;///< integrator value
     float           _last_error;///< last error for derivative
     float           _last_derivative;///< last derivative for low-pass filter
     uint32_t        _last_t;///< last time get_pid() was called in millis
 
     float           _get_pid(float error, uint16_t dt, float scaler);
-
+    
     AP_PIDInfo _pid_info {};
 
     /// Low pass filter cut frequency for derivative calculation.

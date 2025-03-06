@@ -1,6 +1,6 @@
 #include <AP_HAL/AP_HAL.h>
 #include "AP_L1_Control.h"
-
+#include <SB_Follow/SB_Follow.h>
 extern const AP_HAL::HAL& hal;
 
 // table of user settable parameters
@@ -417,7 +417,15 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
 
     //Calculate radial position and velocity errors
     float xtrackVelCirc = -ltrackVelCap; // Radial outbound velocity - reuse previous radial inbound velocity
-    float xtrackErrCirc = A_air.length() - radius; // Radial distance from the loiter circle
+    //游荡半径
+    SB_Follow *sp_follow = AP::sb_follow();
+
+    float xtrackErrCirc;
+
+    if(sp_follow->fiy_mode == 15)
+        xtrackErrCirc = A_air.length() + sp_follow->wander_radius; // Radial distance from the loiter circle
+    else
+        xtrackErrCirc = A_air.length() - radius; // Radial distance from the loiter circle
 
     // keep crosstrack error for reporting
     _crosstrack_error = xtrackErrCirc;
