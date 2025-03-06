@@ -102,7 +102,9 @@ void Plane::set_guided_WP(const Location &loc)
     auto_state.vtol_loiter = false;
     
     loiter_angle_reset();
-
+    
+    //添加高度控制
+    adjust_altitude_target();
 #if HAL_QUADPLANE_ENABLED
     // cancel pending takeoff
     quadplane.guided_takeoff = false;

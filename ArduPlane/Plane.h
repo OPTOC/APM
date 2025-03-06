@@ -123,6 +123,7 @@
 #endif
 #include "AP_Arming.h"
 
+#include <SB_Follow/SB_Follow.h>
 /*
   main APM:Plane class
  */
@@ -256,6 +257,9 @@ private:
     AP_OpticalFlow optflow;
 #endif
 
+#if SB_FOLLOW_ENABLED
+    SB_Follow sb_follow{g.sysid_this_mav};
+#endif
 #if HAL_RALLY_ENABLED
     // Rally Points
     AP_Rally rally;
@@ -1141,7 +1145,12 @@ private:
     void parachute_release();
     bool parachute_manual_release();
 #endif
-
+    //sb_follow.cpp
+#if SB_FOLLOW_ENABLED
+    void sb_follow_init();
+    //导航控制更新
+    void sb_follow_update();
+#endif
     // soaring.cpp
 #if HAL_SOARING_ENABLED
     void update_soaring();

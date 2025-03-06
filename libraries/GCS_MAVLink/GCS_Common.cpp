@@ -74,6 +74,8 @@
 #include <AP_Notify/AP_Notify.h>
 #include <AP_Vehicle/AP_Vehicle_config.h>
 
+#include <SB_Follow/SB_Follow.h>
+
 #include <stdio.h>
 
 #if HAL_RCINPUT_WITH_AP_RADIO
@@ -3933,6 +3935,25 @@ void GCS_MAVLINK::handle_heartbeat(const mavlink_message_t &msg) const
     }
 }
 
+void  GCS_MAVLINK::handle_gps_raw(const mavlink_message_t &msg) 
+{
+    SB_Follow *sb_follow = AP::sb_follow();
+
+    mavlink_gps_raw_int_t gps_raw_int;
+    mavlink_msg_gps_raw_int_decode(&msg,&gps_raw_int);
+
+    if((uint8_t)(gps_raw_int.hdg_acc * 0.1) == 1){
+        sb_follow->start_data_sim.target_loc.lat = gps_raw_int.lat;
+        sb_follow->start_data_sim.target_loc.lng = gps_raw_int.lon;
+        sb_follow->start_data_sim.target_loc.alt = -gps_raw_int.alt;
+        sb_follow->start_data_sim.target_speed = gps_raw_int.vel;
+        sb_follow->start_data_sim.target_yaw = gps_raw_int.yaw;
+        sb_follow->target_sysid = gps_raw_int.hdg_acc * 0.1;
+        sb_follow->formation_mode = gps_raw_int.hdg_acc % 10;
+    }
+    
+}
+
 /*
   handle messages which don't require vehicle specific data
  */
@@ -3942,6 +3963,11 @@ void GCS_MAVLINK::handle_message(const mavlink_message_t &msg)
 
     case MAVLINK_MSG_ID_HEARTBEAT: {
         handle_heartbeat(msg);
+        break;
+    }
+    //FOLLOW 添加消息ID匹配表
+    case MAVLINK_MSG_ID_GPS_RAW_INT:{
+        handle_gps_raw(msg);
         break;
     }
 

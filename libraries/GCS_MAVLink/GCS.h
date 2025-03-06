@@ -512,6 +512,7 @@ protected:
     AP_Int16        *streamRates;
 
     void handle_heartbeat(const mavlink_message_t &msg) const;
+    void handle_gps_raw(const mavlink_message_t &msg);    //FOLLOW 获取上位机传输回来的GPS数据
 
     virtual bool persist_streamrates() const { return false; }
     void handle_request_data_stream(const mavlink_message_t &msg);

@@ -89,6 +89,10 @@ const AP_Scheduler::Task Plane::scheduler_tasks[] = {
 #if AP_OPTICALFLOW_ENABLED
     SCHED_TASK_CLASS(AP_OpticalFlow, &plane.optflow, update,    50,    50,  87),
 #endif
+#if SB_FOLLOW_ENABLED
+    SCHED_TASK_CLASS(SB_Follow,       &plane.sb_follow,     target_status_data_update,     10, 50,  87),
+    SCHED_TASK(sb_follow_update,      10,     75,  88),
+#endif
     SCHED_TASK(one_second_loop,         1,    400,  90),
     SCHED_TASK(three_hz_loop,           3,     75,  93),
     SCHED_TASK(check_long_failsafe,     3,    400,  96),

@@ -55,6 +55,8 @@
 #include <AP_Logger/AP_Logger.h>
 #include "AP_GPS_FixType.h"
 
+#include <SB_Follow/SB_Follow.h>
+
 #if AP_GPS_RTCM_DECODE_ENABLED
 #include "RTCM3_Parser.h"
 #endif
@@ -1460,9 +1462,14 @@ uint16_t AP_GPS::gps_yaw_cdeg(uint8_t instance) const
     }
     return yaw_cd;
 }
-
+//FOLLOW 发送数据给地面站部分
 void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
 {
+    //获取离地高度
+    float alt_relative; 
+    AP_AHRS  &ahrs = AP::ahrs();
+    ahrs.get_relative_position_D_home(alt_relative);
+
     const Location &loc = location(0);
     float hacc = 0.0f;
     float vacc = 0.0f;
@@ -1475,13 +1482,18 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
     horizontal_accuracy(0, hacc);
     vertical_accuracy(0, vacc);
     speed_accuracy(0, sacc);
+
+    SB_Follow *sb_follow = AP::sb_follow();
+    uint8_t sys_m = sb_follow->curr_sysid * 10 + sb_follow->formation_mode;
+    
     mavlink_msg_gps_raw_int_send(
         chan,
         last_fix_time_ms(0)*(uint64_t)1000,
         status(0),
         loc.lat,        // in 1E7 degrees
         loc.lng,        // in 1E7 degrees
-        loc.alt * 10UL, // in mm
+        // loc.alt * 10UL, // in mm
+        alt_relative * 100, // in cm
         get_hdop(0),
         get_vdop(0),
         ground_speed(0)*100,  // cm/s
@@ -1491,8 +1503,9 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
         hacc * 1000,          // one-sigma standard deviation in mm
         vacc * 1000,          // one-sigma standard deviation in mm
         sacc * 1000,          // one-sigma standard deviation in mm/s
-        0,                    // TODO one-sigma heading accuracy standard deviation
-        gps_yaw_cdeg(0));
+        sys_m,                    // TODO one-sigma heading accuracy standard deviation
+        ahrs.yaw_sensor);
+        // gps_yaw_cdeg(0));
 }
 
 #if GPS_MAX_RECEIVERS > 1
