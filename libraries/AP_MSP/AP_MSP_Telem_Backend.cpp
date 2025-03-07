@@ -34,7 +34,7 @@
 #include "AP_MSP_Telem_Backend.h"
 
 #include <AP_Radar/AP_Radar.h>
-
+#include <SB_Follow/SB_Follow.h>
 #include <ctype.h>
 #include <stdio.h>
 
@@ -460,6 +460,8 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_command(uint16_t cmd_msp,
         return msp_process_out_status(dst);
     case MSP_RAW_GPS:
         return msp_process_out_raw_gps(dst);
+    case MSP_ELRS_DATA:
+        return msp_process_out_elrs_data(dst);
     case MSP_COMP_GPS:
         return msp_process_out_comp_gps(dst);
     case MSP_ATTITUDE:
@@ -653,6 +655,14 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_raw_gps(sbuf_t *dst)
     gps_state_t gps_state;
     update_gps_state(gps_state);
 
+    //FOLLOW 修改为发送相对高度
+    home_state_t home_state; 
+    update_home_pos(home_state);
+    gps_state.alt_m = home_state.rel_altitude_cm ; //单位cm
+    //发送航向角过去
+    AP_AHRS &ahrs = AP::ahrs();
+    gps_state.ground_course_cd = ahrs.yaw_sensor * 0.1;//单位 0 ~ 3600
+
     // handle airspeed override
     bool airspeed_en = false;
 #if OSD_ENABLED
@@ -663,13 +673,30 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_raw_gps(sbuf_t *dst)
 
     airspeed_en = osd->screen[msp->_msp_status.current_screen].aspeed.enabled;
 #endif
-    if (airspeed_en) {
+    if (airspeed_en) { //如果有空速计
         airspeed_state_t airspeed_state;
         update_airspeed(airspeed_state);
-        gps_state.speed_cms = airspeed_state.airspeed_estimate_ms * 100;           // airspeed in cm/s
+        gps_state.speed_cms = airspeed_state.airspeed_estimate_ms * 100;           // airspeed in mm/s
     }
-
     sbuf_write_data(dst, &gps_state, sizeof(gps_state));
+    return MSP_RESULT_ACK;
+}
+//FOLLOW 回调自己需要返回的数据
+MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
+{
+#ifdef SB_FOLLOW_ENABLED
+    SB_Follow *sb_follow = AP::sb_follow();
+    const struct PACKED {
+        uint8_t sysid;
+        int8_t _off_alt;
+
+    } elrs_data {
+        sysid : (uint8_t)(sb_follow->curr_sysid * 10 + sb_follow->_from_mode),//发送ID和队形模式
+        _off_alt : (int8_t)(sb_follow->_alt_diff)               //发送高度差
+    };
+
+    sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
+#endif
     return MSP_RESULT_ACK;
 }
 

@@ -36,7 +36,7 @@
 #include <AP_Common/Location.h>
 #include <SB_Follow/SB_Follow.h>
 
-#define RADAR_MAX_PEERS 6
+#define RADAR_MAX_PEERS 7
 #define RADAR_PEER_FRESH_TIME_MS 3000
 
 
@@ -48,6 +48,7 @@ typedef struct radar_peer_t {
     uint16_t speed;
     uint8_t lq;
     uint32_t last_update;
+    uint8_t sys_id; //FOLLOW 获取系统ID
 } radar_peer_t;
 
 class Radar_backend;
@@ -90,7 +91,7 @@ public:
     void handle_msp(const MSP::msp_radar_pos_message_t &pkt);
 
     struct Radar_state {
-        radar_peer_t peers[6];   // container for peer statuses
+        radar_peer_t peers[RADAR_MAX_PEERS];   // container for peer statuses
     };
 
     // return peer at index
@@ -98,6 +99,9 @@ public:
 
     // return true if peer has been updated recently with valid data
     bool get_peer_healthy(uint8_t id);
+
+    // 获取系统ID
+    uint8_t get_healthy_sysid(uint8_t current_id);
 
     // returns the next peer with healthy data
     uint8_t get_next_healthy_peer(uint8_t current_id);

@@ -45,6 +45,7 @@ void SB_Follow::target_status_data_update()
     if(!ahrs.get_location(curr_loc))         //获取但前位置
     {
         error_num_type = LOC_ERROR;
+        return;
     }
     curr_home_loc = ahrs.get_home();        //获取当前home位置
 
@@ -53,7 +54,34 @@ void SB_Follow::target_status_data_update()
     target_speed = start_data_sim.target_speed * 0.01; //       m/s
     target_compass_yaw = start_data_sim.target_yaw;  //  0 ~ 360 °
 #else
-    return 0;
+    static uint8_t id = 0;
+    static uint32_t last_peer_change = 0;
+
+    AP_Radar *ap_radar = AP_Radar::get_singleton();
+
+    //定时获取ID
+    if (AP_HAL::millis() - last_peer_change > 2000) {
+        id = ap_radar->get_next_healthy_peer(id);
+        last_peer_change = AP_HAL::millis();
+    }
+
+    //判断是否有数据，如果有则返回数据
+    if (ap_radar->get_peer_healthy(id)){
+        target_loc          = ap_radar->get_peer(id).location;
+        target_loc.alt      = target_loc.alt * 0.01; //单位转换为cm
+        target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
+        target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
+        
+        formation_mode  = ap_radar->get_peer(id).sys_id % 10;
+        target_sysid    = ap_radar->get_peer(id).sys_id * 0.1;
+
+    }else{
+        error_num_type  =  TARGET_LOC_ERROR;
+        return;
+    }
+#ifdef DEBUG_TARGET_DATA
+    DBGF("radar_t: id:%d",id);
+#endif
 #endif
 
     static uint16_t target_loc_error_count = 0;//计数是否读出数据异常
@@ -83,7 +111,7 @@ void SB_Follow::target_status_data_update()
     target_bearing_yaw = wrap_360_cd(curr_loc.get_bearing_to(target_loc) - ahrs.yaw_sensor) * 0.01; 
 
 #ifdef DEBUG_TARGET_DATA
-    DBGF("target_loc: %d %d %d", target_loc.lat, target_loc.lng, target_loc.alt);
+    DBGF("target_loc: %ld %ld %ld", target_loc.lat, target_loc.lng, target_loc.alt);
     DBGF("s: %f cy: %d gy:%d", target_speed, target_compass_yaw, target_gps_yaw);
     DBGF("m: %d",formation_mode);
 #endif
@@ -232,4 +260,27 @@ void  SB_Follow::manual_formation(uint8_t sys_id, Location* target, int16_t targ
 /************************功能函数******************************/
 float SB_Follow::lowPassFilter(float input, float lastValue, float alpha) {
     return lastValue + alpha * (input - lastValue);
+}
+
+uint8_t SB_Follow::sb_alter_sysid(uint8_t radar_sysid)
+{
+    if(radar_sysid !=0 && radar_sysid != curr_sysid){
+        // sysid = radar_sysid;
+        // param_set(param_find("SYSID_SW"), &new_id);
+        // set_and_save_by_name("SYSID_SW",radar_sysid);
+         AP_Param::set_and_save_by_name("SYSID_THISMAV",radar_sysid);
+    }
+    
+    return SB_FOLLOW_OK;
+}
+uint8_t SB_Follow::sb_alter_diffalt(uint8_t sb_alter_diffalt)
+{
+    if(sb_alter_diffalt != _alt_diff){
+        // sysid = radar_sysid;
+        // param_set(param_find("SYSID_SW"), &new_id);
+        // set_and_save_by_name("SYSID_SW",radar_sysid);
+         AP_Param::set_and_save_by_name("SBF_ADIFF",sb_alter_diffalt);
+    }
+    
+    return SB_FOLLOW_OK;
 }

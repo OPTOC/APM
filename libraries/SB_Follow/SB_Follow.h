@@ -14,13 +14,14 @@
 // #include <AC_PID/AC_PI.h>
 #include <PID/PID.h>
 #include <AP_Scheduler/AP_Scheduler.h>
+#include <AP_Radar/AP_Radar.h>
 
 //是否开启该类
 #define SB_FOLLOW_ENABLED 1
 
 #if SB_FOLLOW_ENABLED
 
-#define DEBUG_SIM_GPS 1 //仿真辅助功能
+#define DEBUG_SIM_GPS 0 //仿真辅助功能
 
 #endif
 //仿真接收数据包
@@ -115,8 +116,6 @@ public:
     void target_status_data_update();
     //控制数据更新
     uint8_t control_data_update(float* speed_out, float dt);
-    //低通滤波器
-    float lowPassFilter(float input, float lastValue, float alpha);
     //队形生成
     uint8_t formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw);
     //线性队形
@@ -127,6 +126,13 @@ public:
     void funnel_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
     //手动控制
     void manual_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
+    /****************************功能新函数*********************************/
+    //低通滤波器
+    float lowPassFilter(float input, float lastValue, float alpha);
+    //修改系统ID
+    uint8_t sb_alter_sysid(uint8_t radar_sysid);
+    //修改高度差
+    uint8_t sb_alter_diffalt(uint8_t sb_alter_diffalt);
 };
 
 namespace AP {
@@ -141,8 +147,8 @@ namespace AP {
 
 #define DBGF(...) do { if (DEBUG) { gcs().send_text(MAV_SEVERITY_INFO, ##__VA_ARGS__); } } while (0)
 
-// #define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
+#define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
 // #define DEBUG_CONTROL_DATA  //查看控制数据
 // #define DEBUG_FORM_DATA         //查看队形数据
-#define DEBUG_RADAR_DATA        //查看雷达数据
+// #define DEBUG_RADAR_DATA        //查看雷达数据

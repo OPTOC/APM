@@ -116,11 +116,15 @@ uint8_t AP_Radar::get_next_healthy_peer(uint8_t current_id)
         // Try all available slots
 	for (uint8_t i = 1; i < RADAR_MAX_PEERS; i++) {
             uint8_t next_peer = (current_id + i) % RADAR_MAX_PEERS;
-            if (get_peer_healthy(next_peer)) {
+            if (get_peer_healthy(next_peer) && (uint8_t)(get_healthy_sysid(next_peer) * 0.1) == 1) {
                 return next_peer;
             }
         }
         return current_id;
+}
+uint8_t  AP_Radar::get_healthy_sysid(uint8_t id)
+{
+    return _state.peers[id].sys_id;
 }
 
 // singleton instance

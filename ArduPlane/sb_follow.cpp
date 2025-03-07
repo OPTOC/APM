@@ -9,6 +9,7 @@ void Plane::sb_follow_update()
 {
     //获取一些plane数据
     plane.sb_follow.fiy_mode = plane.control_mode->mode_number(); //获取当前的飞行模式
+
     
     Location target_loc = plane.sb_follow.target_loc; //获取目标位置
     int16_t offset_target_yaw;     //偏移yaw角
@@ -37,6 +38,13 @@ void Plane::sb_follow_update()
      && groundspeed.length() > 14 && plane.sb_follow.curr_sysid != 1)
         plane.set_mode(Mode::Number::GUIDED, ModeReason::RC_COMMAND); 
 #endif
+    //如果没链接到则直接回家
+    if(plane.sb_follow.error_num_type != 0){
+        target_loc = ahrs.get_home();
+        target_loc.alt += 6000;
+        goto error;
+    }
+        
 
     //与目标机做偏航，用于校准，加快到达目标点的速度
     offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow.target_bearing_yaw);
@@ -48,6 +56,7 @@ void Plane::sb_follow_update()
 #ifdef DEBUG_GUIDED_DATA
     DBGF("guided:  a:%d %d",target_loc.alt, offset_target_yaw);
 #endif
+error:
     //GUIDED角度控制
     if(plane.set_target_location(target_loc)){
 

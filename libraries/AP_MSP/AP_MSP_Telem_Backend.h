@@ -28,7 +28,7 @@
 
 #include <time.h>
 
-#define MSP_TIME_SLOT_MAX 12
+#define MSP_TIME_SLOT_MAX 13 
 #define CELLFULL 4.35
 #define MSP_TXT_BUFFER_SIZE     15U // 11 + 3 utf8 chars + terminator
 #define MSP_TXT_VISIBLE_CHARS   11U
@@ -125,7 +125,8 @@ protected:
 #if HAL_WITH_ESC_TELEM
         MSP_ESC_SENSOR_DATA,
 #endif
-        MSP_RTC
+        MSP_RTC,
+        MSP_ELRS_DATA
     };
 
     /* UTF-8 encodings
@@ -207,6 +208,7 @@ protected:
     virtual MSP::MSPCommandResult msp_process_out_status(MSP::sbuf_t *dst);
     virtual MSP::MSPCommandResult msp_process_out_osd_config(MSP::sbuf_t *dst);
     virtual MSP::MSPCommandResult msp_process_out_raw_gps(MSP::sbuf_t *dst);
+    virtual MSP::MSPCommandResult msp_process_out_elrs_data(MSP::sbuf_t *dst);
     virtual MSP::MSPCommandResult msp_process_out_comp_gps(MSP::sbuf_t *dst);
     virtual MSP::MSPCommandResult msp_process_out_attitude(MSP::sbuf_t *dst);
     virtual MSP::MSPCommandResult msp_process_out_altitude(MSP::sbuf_t *dst);

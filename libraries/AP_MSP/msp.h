@@ -139,6 +139,10 @@ typedef struct PACKED {
     uint16_t heading;
     uint16_t speed;
     uint8_t lq;
+    uint8_t sys_id; //新增目标ID
+    uint8_t curr_id; //信息雷达ID
+    uint8_t target_id;
+    int8_t off_alt;
 } msp_radar_pos_message_t;
 
 uint8_t msp_serial_checksum_buf(uint8_t checksum, const uint8_t *data, uint32_t len);

@@ -64,11 +64,21 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].speed = pkt.speed;
     peers[id].lq = pkt.lq;
     peers[id].last_update = AP_HAL::millis();
+    peers[id].sys_id = pkt.sys_id;    //系统ID
+
     update_count++;
-    
+#ifdef SB_FOLLOW_ENABLED
+    SB_Follow *sb_follow = AP::sb_follow();
+
+    //FOLLOW 修改系统ID  和 相离高度差
+    sb_follow->sb_alter_sysid(pkt.curr_id);
+    if(pkt.target_id != 0)
+        sb_follow->sb_alter_diffalt(pkt.off_alt);
+#endif
 #ifdef DEBUG_RADAR_DATA
     DBGF("radar: l:%ld l:%ld a:%ld",pkt.lat,pkt.lon,pkt.alt);
     DBGF("h:%d s:%d id:%d",pkt.heading,peers[id].speed,pkt.radar_no);
+    DBGF("i:%d ci:%d ti:%d of:%d",pkt.sys_id,pkt.curr_id,pkt.target_id,pkt.off_alt);
 #endif
 }
 
