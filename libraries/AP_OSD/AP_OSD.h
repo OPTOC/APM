@@ -232,6 +232,7 @@ private:
     AP_OSD_Setting fence{false, 14, 9};
     AP_OSD_Setting rngf;
     AP_OSD_Setting radar;
+    AP_OSD_Setting radar_dynamic;
 #if HAL_PLUSCODE_ENABLE
     AP_OSD_Setting pluscode;
 #endif
@@ -285,6 +286,7 @@ private:
     void draw_throttle(uint8_t x, uint8_t y);
     void draw_heading(uint8_t x, uint8_t y);
     void draw_radar(uint8_t x, uint8_t y);
+    void draw_radar_dynamic(uint8_t x, uint8_t y);
     void draw_vdistance(uint8_t x, uint8_t y, float distance);
 #if AP_RPM_ENABLED
     void draw_rrpm(uint8_t x, uint8_t y);
@@ -338,7 +340,7 @@ private:
     void draw_fence(uint8_t x, uint8_t y);
 #endif
     void draw_rngf(uint8_t x, uint8_t y);
-
+    
 #if AP_OSD_EXTENDED_LNK_STATS
     // Extended link stats data panels
     bool is_btfl_fonts();    

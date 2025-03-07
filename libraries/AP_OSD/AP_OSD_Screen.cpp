@@ -55,7 +55,7 @@
 #include <AC_Fence/AC_Fence.h>
 
 #include <AP_Radar/AP_Radar.h>
-
+#include <SB_OSD/SB_OSD.h>
 #if AP_OSD_EXTENDED_LNK_STATS
 // We need to this file to access the CRSF telemetry objects which contains the link stats data
 #include <AP_RCProtocol/AP_RCProtocol_CRSF.h>   
@@ -1192,6 +1192,22 @@ const AP_Param::GroupInfo AP_OSD_Screen::var_info2[] = {
     AP_GROUPINFO("ESC_IDX", 10, AP_OSD_Screen, esc_index, 0),
 #endif
 
+            // @Param: RADAR_EN
+    // @DisplayName: RADAR_EN
+    // @Description: Displays iNav Radar info for peer aircraft
+    // @Values: 0:Disabled,1:Enabled
+
+    // @Param: RADAR_X
+    // @DisplayName: RADAR_X
+    // @Description: Horizontal position on screen
+    // @Range: 0 29
+
+    // @Param: RADAR_Y
+    // @DisplayName: RADAR_Y
+    // @Description: Vertical position on screen
+    // @Range: 0 15
+    AP_SUBGROUPINFO(radar_dynamic, "D_RADAR", 11, AP_OSD_Screen, AP_OSD_Setting),//雷达动态功能
+    
     AP_GROUPEND
 };
 
@@ -1845,6 +1861,24 @@ void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y)
 	last_peer_change = AP_HAL::millis();
     }
 }
+//动态OSD显示目标机位置雷达
+void AP_OSD_Screen::draw_radar_dynamic(uint8_t x, uint8_t y)
+{
+    bool flicker;
+    int8_t x_offset ,  y_offset;
+    SB_OSD *sb_osd = AP::sb_osd();
+    
+
+    int32_t interval = 36000 / SYMBOL(SYM_ARROW_COUNT);
+    char arrow = SYMBOL(SYM_ARROW_START) + ((sb_osd->target_turn_yaw + interval / 2) / interval) % SYMBOL(SYM_ARROW_COUNT);
+    //动态显示主机位置
+    sb_osd->draw_radar_dynamic(x_offset,y_offset,flicker);
+    
+    backend->write(x + x_offset, y + y_offset, flicker, "%c", arrow);
+    // gcs().send_text(MAV_SEVERITY_INFO,"alt %ld %ld %ld",target.lng, target_old[0].get_bearing_to(target), ahrs.yaw_sensor);
+
+}
+
 void AP_OSD_Screen::draw_vdistance(uint8_t x, uint8_t y, float distance)
 {
     char sym;
@@ -2697,6 +2731,9 @@ void AP_OSD_Screen::draw(void)
 
 #if AP_RADAR_ENABLED
     DRAW_SETTING(radar);
+#endif
+#if SB_OSD_ENABLED
+    DRAW_SETTING(radar_dynamic);//雷达动态功能
 #endif
 #if AP_OSD_EXTENDED_LNK_STATS
     DRAW_SETTING(rc_tx_power);

@@ -968,6 +968,12 @@ const AP_Param::Info Plane::var_info[] = {
     GOBJECT(sb_follow,   "SBF_", SB_Follow),
 #endif
 
+#if SB_OSD_ENABLED //自定义工具库功能
+    // @Group: SB
+    // @Path: ../libraries/SB_OSD/SB_OSD.cpp
+    GOBJECT(sb_osd,   "SBO_", SB_OSD),
+#endif
+
 #if HAL_NAVEKF2_AVAILABLE
     // @Group: EK2_
     // @Path: ../libraries/AP_NavEKF2/AP_NavEKF2.cpp

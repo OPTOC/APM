@@ -118,6 +118,7 @@ COMMON_VEHICLE_DEPENDENT_LIBRARIES = [
     'AP_ExternalControl',
     'AP_Radar',
     'SB_Follow',
+    'SB_OSD',
 ]
 
 def get_legacy_defines(sketch_name, bld):

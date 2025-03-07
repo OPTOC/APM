@@ -76,7 +76,11 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
         sb_follow->sb_alter_diffalt(pkt.off_alt);
 #endif
 #ifdef DEBUG_RADAR_DATA
+#if DEBUG_SIM_GPS
+    DBGF("radar: l:%d l:%d a:%d",pkt.lat,pkt.lon,pkt.alt);
+#else
     DBGF("radar: l:%ld l:%ld a:%ld",pkt.lat,pkt.lon,pkt.alt);
+#endif
     DBGF("h:%d s:%d id:%d",pkt.heading,peers[id].speed,pkt.radar_no);
     DBGF("i:%d ci:%d ti:%d of:%d",pkt.sys_id,pkt.curr_id,pkt.target_id,pkt.off_alt);
 #endif

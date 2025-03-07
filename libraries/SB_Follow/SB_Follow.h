@@ -21,7 +21,7 @@
 
 #if SB_FOLLOW_ENABLED
 
-#define DEBUG_SIM_GPS 0 //仿真辅助功能
+#define DEBUG_SIM_GPS 1 //仿真辅助功能
 
 #endif
 //仿真接收数据包

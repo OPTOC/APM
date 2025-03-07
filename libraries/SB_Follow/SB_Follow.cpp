@@ -13,7 +13,6 @@ const AP_Param::GroupInfo SB_Follow::var_info[] = {
 
     AP_GROUPINFO("OFFY", 4, SB_Follow, _off_y,  20), 
 
-
     AP_GROUPEND
 };
 
@@ -111,7 +110,11 @@ void SB_Follow::target_status_data_update()
     target_bearing_yaw = wrap_360_cd(curr_loc.get_bearing_to(target_loc) - ahrs.yaw_sensor) * 0.01; 
 
 #ifdef DEBUG_TARGET_DATA
+#if DEBUG_SIM_GPS
+    DBGF("target_loc: %d %d %d", target_loc.lat, target_loc.lng, target_loc.alt);
+#else
     DBGF("target_loc: %ld %ld %ld", target_loc.lat, target_loc.lng, target_loc.alt);
+#endif
     DBGF("s: %f cy: %d gy:%d", target_speed, target_compass_yaw, target_gps_yaw);
     DBGF("m: %d",formation_mode);
 #endif

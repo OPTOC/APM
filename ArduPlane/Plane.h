@@ -125,6 +125,7 @@
 
 #include <AP_Radar/AP_Radar.h>     // iNav Radar
 #include <SB_Follow/SB_Follow.h>
+#include <SB_OSD/SB_OSD.h>
 /*
   main APM:Plane class
  */
@@ -267,6 +268,9 @@ private:
 
 #if SB_FOLLOW_ENABLED
     SB_Follow sb_follow{aparm,g.sysid_this_mav};
+#endif
+#if SB_OSD_ENABLED
+    SB_OSD sb_osd;
 #endif
 #if HAL_RALLY_ENABLED
     // Rally Points
