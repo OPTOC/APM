@@ -145,3 +145,4 @@ namespace AP {
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
 // #define DEBUG_CONTROL_DATA  //查看控制数据
 // #define DEBUG_FORM_DATA         //查看队形数据
+#define DEBUG_RADAR_DATA        //查看雷达数据

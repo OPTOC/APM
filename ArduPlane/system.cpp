@@ -150,6 +150,12 @@ void Plane::init_ardupilot()
     }
 #endif
 
+#if AP_RADAR_ENABLED
+    if (radar.enabled()) {
+        radar.init(-1);
+    }
+#endif
+
 // init cargo gripper
 #if AP_GRIPPER_ENABLED
     g2.gripper.init();

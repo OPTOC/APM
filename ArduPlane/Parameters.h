@@ -354,6 +354,7 @@ public:
         k_param_gcs5,          // stream rates
         k_param_gcs6,          // stream rates
         k_param_fence,         // vehicle fence - unused
+        k_param_radar,
         k_param_sb_follow,
         k_param_acro_yaw_rate,
         k_param_takeoff_throttle_max_t,

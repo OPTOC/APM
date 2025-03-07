@@ -123,6 +123,7 @@
 #endif
 #include "AP_Arming.h"
 
+#include <AP_Radar/AP_Radar.h>     // iNav Radar
 #include <SB_Follow/SB_Follow.h>
 /*
   main APM:Plane class
@@ -257,6 +258,11 @@ private:
 #if AP_OPTICALFLOW_ENABLED
     // Optical flow sensor
     AP_OpticalFlow optflow;
+#endif
+
+#if AP_RADAR_ENABLED
+    // iNav Radar
+    AP_Radar radar;
 #endif
 
 #if SB_FOLLOW_ENABLED
