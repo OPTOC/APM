@@ -125,6 +125,14 @@ PID::set_scaler_I(float scaler)
     scaler_i = scaler;
 }
 
+void        
+PID::overshoot_scaler_I(float scaler)
+{
+    _integrator *= scaler;
+    _last_derivative = NAN;
+    _pid_info.I *= scaler;
+}
+
 void PID::reset() {
     memset(&_pid_info, 0, sizeof(_pid_info));
     reset_I();

@@ -57,6 +57,7 @@ public:
 
     void        set_scaler_I(float scaler);
 
+    void        overshoot_scaler_I(float scaler);
     /// @name	parameter accessors
     //@{
 

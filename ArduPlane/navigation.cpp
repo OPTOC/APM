@@ -267,6 +267,13 @@ void Plane::calc_airspeed_errors()
         target_airspeed_cm += airspeed_nudge_cm;
     }
 
+    //FOLLOW 空速控制
+    float speed_off = 0;
+    if(sb_follow.fiy_mode == Mode::Number::GUIDED && plane.sb_follow.control_data_airspeed_update(&speed_off,0) == SB_Follow::SB_FOLLOW_OK){
+        
+        target_airspeed_cm = (sb_follow.target_speed - 0.8) * 100 + (int32_t)(speed_off) ;
+    }
+    // gcs().send_text(MAV_SEVERITY_INFO,"AIRSPEED %d %f %d",target_airspeed_cm,speed_off,target_airspeed_cm_old);
     // Apply airspeed limit
     target_airspeed_cm = constrain_int32(target_airspeed_cm, aparm.airspeed_min*100, aparm.airspeed_max*100);
 
@@ -333,6 +340,10 @@ void Plane::update_loiter_update_nav(uint16_t radius)
         */
         nav_controller->update_waypoint(prev_WP_loc, next_WP_loc);
         return;
+    }
+    if(sb_follow.fiy_mode == Mode::Number::GUIDED){
+        loiter.direction = sb_follow.get_turn_direction();
+        // gcs().send_text(MAV_SEVERITY_INFO,"G %d",loiter.direction);
     }
     nav_controller->update_loiter(next_WP_loc, radius, loiter.direction);
 }

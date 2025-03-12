@@ -7,6 +7,7 @@ void Plane::sb_follow_init()
 }
 void Plane::sb_follow_update()
 {
+    static uint32_t time_error;
     //获取一些plane数据
     plane.sb_follow.fiy_mode = plane.control_mode->mode_number(); //获取当前的飞行模式
 
@@ -38,8 +39,13 @@ void Plane::sb_follow_update()
      && groundspeed.length() > 14 && plane.sb_follow.curr_sysid != 1)
         plane.set_mode(Mode::Number::GUIDED, ModeReason::RC_COMMAND); 
 #endif
-    //如果没链接到则直接回家
-    if(plane.sb_follow.error_num_type != 0){
+    
+    if(plane.sb_follow.error_num_type == SB_Follow::CURR_IS_HOST){
+        //主机处理
+        // sb_follow.control_data_airspeed_update(nullptr,0);
+        goto host_processing; 
+    }else if(plane.sb_follow.error_num_type > 30){
+        //问题处理
         target_loc = ahrs.get_home();
         target_loc.alt += 6000;
         goto error;
@@ -51,8 +57,10 @@ void Plane::sb_follow_update()
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
     target_loc.offset_bearing(offset_target_yaw, plane.sb_follow.target_offset_distance);
     //实现与僚机保持一定的高度差
-    target_loc.alt =  plane.sb_follow.curr_home_loc.alt + target_loc.alt +  plane.sb_follow._alt_diff * 100;
-
+    if(plane.sb_follow.error_num_type == SB_Follow::ALT_WAIN)
+        target_loc.alt =  plane.sb_follow.curr_home_loc.alt + plane.sb_follow._min_alt * 100;
+    else
+        target_loc.alt =  plane.sb_follow.curr_home_loc.alt + target_loc.alt +  plane.sb_follow._alt_diff * 100;
 #ifdef DEBUG_GUIDED_DATA
     DBGF("guided:  a:%d %d",target_loc.alt, offset_target_yaw);
 #endif
@@ -62,6 +70,13 @@ error:
 
     }else{
 
+    }
+host_processing:
+    //错误码打印
+    if(AP_HAL::millis() - time_error > 5000) //5秒一次
+    {
+        time_error = AP_HAL::millis();
+        sb_follow.put_error_num();
     }
 
 }

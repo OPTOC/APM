@@ -1828,21 +1828,27 @@ void AP_OSD_Screen::draw_home(uint8_t x, uint8_t y)
     }
 }
 
-void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y)
+void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y) //雷达功能
 {
+    float alt_yes;
     static uint8_t id = 0;
     static uint32_t last_peer_change = 0;
     AP_AHRS &ahrs = AP::ahrs();
     AP_Radar *ap_radar = AP_Radar::get_singleton();
     WITH_SEMAPHORE(ahrs.get_semaphore());
+    ahrs.get_relative_position_D_home(alt_yes);
     Location loc;
     if (ahrs.get_location(loc) && ap_radar->get_peer_healthy(id)) {
         const Location &peer_loc = ap_radar->get_peer(id).location;
         float distance = loc.get_distance(peer_loc);
         ftype vertical_distance;
-        if (!peer_loc.get_alt_distance(loc, vertical_distance)) {
-            vertical_distance = 0.0f;
-        }
+        // if (!peer_loc.get_alt_distance(loc, vertical_distance)) {
+        //     vertical_distance = 0.0f;
+        // }
+        // gcs().send_text(MAV_SEVERITY_INFO,"speed %d %d %d",(int16_t)ap_radar->get_peer(id).speed, (int16_t)ap_radar->get_peer(id).heading, (int16_t)ap_radar->get_peer(id).lq);
+        //测试使用离地高度进行测试
+        vertical_distance = -alt_yes - (float)(peer_loc.alt) * 0.0001;
+        
         int32_t angle = wrap_360_cd(loc.get_bearing_to(peer_loc) - ahrs.yaw_sensor);
         int32_t interval = 36000 / SYMBOL(SYM_ARROW_COUNT);
         if (distance < 2.0f) {
@@ -1858,7 +1864,7 @@ void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y)
     }
     if (AP_HAL::millis() - last_peer_change > 2000) {
         id = ap_radar->get_next_healthy_peer(id);
-	last_peer_change = AP_HAL::millis();
+	    last_peer_change = AP_HAL::millis();
     }
 }
 //动态OSD显示目标机位置雷达
@@ -1868,7 +1874,6 @@ void AP_OSD_Screen::draw_radar_dynamic(uint8_t x, uint8_t y)
     int8_t x_offset ,  y_offset;
     SB_OSD *sb_osd = AP::sb_osd();
     
-
     int32_t interval = 36000 / SYMBOL(SYM_ARROW_COUNT);
     char arrow = SYMBOL(SYM_ARROW_START) + ((sb_osd->target_turn_yaw + interval / 2) / interval) % SYMBOL(SYM_ARROW_COUNT);
     //动态显示主机位置

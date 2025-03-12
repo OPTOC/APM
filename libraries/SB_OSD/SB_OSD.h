@@ -48,7 +48,7 @@ public:
     //结合数据
     int16_t target_bearing_yaw;    //与目标的夹角 0 ~ 360
     float distance_share;          //与目标间的距离
-    int16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
+    uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
     struct Camera_parameter_t
     {
         float Sensor_diagonal;  //传感器对角线长度
@@ -97,4 +97,4 @@ namespace AP {
 };
 
 #define DEBUG_TARGET_DATA_OSD  //OSD目标数据
-#define DEBUG_DRAW_DATA_OSD  //OSD画图数据
+// #define DEBUG_DRAW_DATA_OSD  //OSD画图数据

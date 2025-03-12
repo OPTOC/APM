@@ -22,7 +22,7 @@
 #if SB_FOLLOW_ENABLED
 
 #define DEBUG_SIM_GPS 1 //仿真辅助功能
-
+#define CONTROL_THROTTLE 1 //是否开启油门控制的位置环与速度环
 #endif
 //仿真接收数据包
 typedef struct sim_start_data_t
@@ -44,16 +44,20 @@ public:
     AP_Int8  _alt_diff;                 //目标高度差
     AP_Int8  _off_x;                    //队形x水平差距
     AP_Int8  _off_y;                    //队形y水平差距
+    AP_Int8  _min_alt;                  //跟机最低高度
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
+    AP_Airspeed *airspeed = AP::airspeed(); //获取空速
     const int16_t &curr_sysid; //系统ID
     const AP_FixedWing &aparm;  //获取飞控参数
     uint8_t fiy_mode;           //获取当前模式
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
-
+    //地速控制
     PID speed_pid_control{5.6, 1.5, 0.008, 30};
-    PID pos_pid_control{0.8, 0.05, 0.004, 15};;
+    PID pos_pid_control{0.8, 0.05, 0.004, 15};
+    //空速控制
+    PID pos_pid_control_ais{3.1, 1.5, 0.03, 500};
     //目标数据
     Location target_loc;            //目标位置
     float target_speed;             //目标速度
@@ -67,6 +71,7 @@ public:
     int8_t follow_mode = 0;     //从机手控模式是否开启
     int8_t target_follow_type;  //目标跟随机型
     int16_t target_bearing_yaw;    //与目标的夹角
+    int16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
     int16_t target_offset_distance = 50; //目标偏移距离
     int16_t target_distance_control = 20; //目标距离
     
@@ -87,12 +92,13 @@ public:
     enum Error_num
     {
         SB_FOLLOW_OK    = 0,  //无异常
-        LOC_ERROR       = 11, //定位异常
+        CURR_IS_HOST    = 1,  //是主机
+        LOC_ERROR       = 31, //定位异常
+        TARGET_LOC_ERROR = 32,      //目标定位获取错误
+        CONTROL_ERROR = 33,         //控制错误
+        FORMATION_ERROR = 34,       //队形错误
 
-        /****************集群部分****************/
-        TARGET_LOC_ERROR = 21,      //目标定位获取错误
-        CONTROL_ERROR = 22,         //控制错误
-        FORMATION_ERROR = 23,       //队形错误
+        ALT_WAIN = 11,         //高度异常
     };
     //队形模式
     enum Mode_follow
@@ -114,8 +120,10 @@ public:
     static SB_Follow    *get_singleton(void) { return _singleton; }
     //目标定位、惯性、标志等状态数据更新
     void target_status_data_update();
-    //控制数据更新
-    uint8_t control_data_update(float* speed_out, float dt);
+    //控制数据更新 没有空速计
+    uint8_t control_data_ground_update(float* speed_out, float dt);
+    //控制数据更新 有空速计
+    uint8_t control_data_airspeed_update(float* speed_out, float dt);
     //队形生成
     uint8_t formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw);
     //线性队形
@@ -133,6 +141,10 @@ public:
     uint8_t sb_alter_sysid(uint8_t radar_sysid);
     //修改高度差
     uint8_t sb_alter_diffalt(uint8_t sb_alter_diffalt);
+    //更新游荡方向
+    int8_t get_turn_direction(void);
+    //错误码打印
+    void put_error_num(void);
 };
 
 namespace AP {
@@ -147,8 +159,9 @@ namespace AP {
 
 #define DBGF(...) do { if (DEBUG) { gcs().send_text(MAV_SEVERITY_INFO, ##__VA_ARGS__); } } while (0)
 
-#define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
+// #define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
-// #define DEBUG_CONTROL_DATA  //查看控制数据
+// #define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
+// #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
 // #define DEBUG_FORM_DATA         //查看队形数据
 // #define DEBUG_RADAR_DATA        //查看雷达数据

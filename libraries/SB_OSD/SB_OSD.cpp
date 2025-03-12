@@ -148,7 +148,6 @@ void SB_OSD::target_status_data_update()
         target_loc.alt      = target_loc.alt * 0.01; //单位转换为cm
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
-
     }else{
         error_num_type  =  TARGET_LOC_ERROR;
         return;
