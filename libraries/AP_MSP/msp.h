@@ -142,7 +142,11 @@ typedef struct PACKED {
     uint8_t sys_id; //新增目标ID
     uint8_t curr_id; //信息雷达ID
     uint8_t target_id;
+    //需要修改的参数
     int8_t off_alt;
+    int8_t x_off;
+    int8_t y_off;
+    int8_t from_mode;
 } msp_radar_pos_message_t;
 
 uint8_t msp_serial_checksum_buf(uint8_t checksum, const uint8_t *data, uint32_t len);

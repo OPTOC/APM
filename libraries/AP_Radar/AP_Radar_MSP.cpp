@@ -65,15 +65,19 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].lq = pkt.lq;
     peers[id].last_update = AP_HAL::millis();
     peers[id].sys_id = pkt.sys_id;    //系统ID
-
+    peers[id].from_mode = pkt.from_mode; //队形模式
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();
 
     //FOLLOW 修改系统ID  和 相离高度差
     sb_follow->sb_alter_sysid(pkt.curr_id);
-    if(pkt.target_id != 0)
+    if(pkt.target_id != 0){
         sb_follow->sb_alter_diffalt(pkt.off_alt);
+        sb_follow->sb_alter_xyoff(pkt.x_off,pkt.y_off);
+        sb_follow->sb_alter_from_mode(pkt.from_mode);
+    }
+        
 #endif
 #ifdef DEBUG_RADAR_DATA
 #if DEBUG_SIM_GPS
@@ -82,7 +86,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     DBGF("radar: l:%ld l:%ld a:%ld",pkt.lat,pkt.lon,pkt.alt);
 #endif
     DBGF("h:%d s:%d id:%d",pkt.heading,peers[id].speed,pkt.radar_no);
-    DBGF("i:%d ci:%d ti:%d of:%d",pkt.sys_id,pkt.curr_id,pkt.target_id,pkt.off_alt);
+    DBGF("i:%d ci:%d ti:%d of:%d x:%d y:%d fm:%d",pkt.sys_id,pkt.curr_id,pkt.target_id,pkt.off_alt,pkt.x_off,pkt.y_off,pkt.from_mode);
 #endif
 }
 

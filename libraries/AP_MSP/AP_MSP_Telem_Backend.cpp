@@ -689,12 +689,16 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
     const struct PACKED {
         uint8_t sysid;
         int8_t _off_alt;
-
+        int8_t _x_off;
+        int8_t _y_off;
+        int8_t from_mode;
     } elrs_data {
-        sysid : (uint8_t)(sb_follow->curr_sysid * 10 + sb_follow->_from_mode),//发送ID和队形模式
-        _off_alt : (int8_t)(sb_follow->_alt_diff)               //发送高度差
+        sysid : (uint8_t)(sb_follow->curr_sysid),               //发送ID和队形模式
+        _off_alt : (int8_t)(sb_follow->_alt_diff),               //发送高度差
+        _x_off : (int8_t)(sb_follow->_off_x),                    //发送x偏移
+        _y_off : (int8_t)(sb_follow->_off_y),
+        from_mode : (int8_t)(sb_follow->_from_mode)     
     };
-
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
 #endif
     return MSP_RESULT_ACK;
@@ -951,7 +955,6 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_analog(sbuf_t *dst)
 {
     battery_state_t battery_state;
     update_battery_state(battery_state);
-
     float rssi;
     const struct PACKED {
         uint8_t voltage_dv;

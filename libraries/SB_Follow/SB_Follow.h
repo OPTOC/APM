@@ -21,7 +21,7 @@
 
 #if SB_FOLLOW_ENABLED
 
-#define DEBUG_SIM_GPS 1 //仿真辅助功能
+#define DEBUG_SIM_GPS 0 //仿真辅助功能
 #define CONTROL_THROTTLE 1 //是否开启油门控制的位置环与速度环
 #endif
 //仿真接收数据包
@@ -45,6 +45,7 @@ public:
     AP_Int8  _off_x;                    //队形x水平差距
     AP_Int8  _off_y;                    //队形y水平差距
     AP_Int8  _min_alt;                  //跟机最低高度
+    AP_Float  _par_pro_vel; 
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
@@ -70,8 +71,8 @@ public:
     //结合数据
     int8_t follow_mode = 0;     //从机手控模式是否开启
     int8_t target_follow_type;  //目标跟随机型
-    int16_t target_bearing_yaw;    //与目标的夹角
-    int16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
+    int16_t target_bearing_yaw;    //与目标的夹角   0 ~ 360
+    uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
     int16_t target_offset_distance = 50; //目标偏移距离
     int16_t target_distance_control = 20; //目标距离
     
@@ -141,6 +142,10 @@ public:
     uint8_t sb_alter_sysid(uint8_t radar_sysid);
     //修改高度差
     uint8_t sb_alter_diffalt(uint8_t sb_alter_diffalt);
+    //修改队形水平距离
+    uint8_t sb_alter_xyoff(uint8_t _x_off,uint8_t _y_off);
+    //修改队形
+    uint8_t sb_alter_from_mode(uint8_t sb_alter_from_mode);
     //更新游荡方向
     int8_t get_turn_direction(void);
     //错误码打印
@@ -159,9 +164,9 @@ namespace AP {
 
 #define DBGF(...) do { if (DEBUG) { gcs().send_text(MAV_SEVERITY_INFO, ##__VA_ARGS__); } } while (0)
 
-// #define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
+#define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
 // #define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
 // #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
 // #define DEBUG_FORM_DATA         //查看队形数据
-// #define DEBUG_RADAR_DATA        //查看雷达数据
+#define DEBUG_RADAR_DATA        //查看雷达数据

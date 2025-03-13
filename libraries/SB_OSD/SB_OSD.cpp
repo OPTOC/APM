@@ -16,6 +16,8 @@ const AP_Param::GroupInfo SB_OSD::var_info[] = {
 
     AP_GROUPINFO("_SCALE", 5, SB_OSD, _scale,  16.9), 
 
+    AP_GROUPINFO("_YFIX", 6, SB_OSD, _yaw_fix,  0), 
+
     AP_GROUPEND
 };
 
@@ -173,7 +175,7 @@ void SB_OSD::target_status_data_update()
     }
     loc_old_count++;
 
-    target_bearing_yaw = wrap_360_cd(curr_loc.get_bearing_to(target_loc) - ahrs.yaw_sensor) * 0.01; 
+    target_bearing_yaw = wrap_360_cd(curr_loc.get_bearing_to(target_loc) - ahrs.yaw_sensor + _yaw_fix * 100 ) * 0.01; 
 
     target_turn_yaw = wrap_360_cd(target_gps_yaw * 100 - ahrs.yaw_sensor);
 #ifdef DEBUG_TARGET_DATA_OSD

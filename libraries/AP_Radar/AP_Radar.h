@@ -49,6 +49,7 @@ typedef struct radar_peer_t {
     uint8_t lq;
     uint32_t last_update;
     uint8_t sys_id; //FOLLOW 获取系统ID
+    uint8_t from_mode;
 } radar_peer_t;
 
 class Radar_backend;

@@ -30,6 +30,7 @@ public:
     //参数
     static const struct AP_Param::GroupInfo var_info[];
     AP_Int8  _mode;             // 模式
+    AP_Int8  _yaw_fix;          //相机偏角修正
     AP_Float coke;              //焦距
     AP_Int32  _a;               // 加速度，消除畸变误差使用
     AP_Float _dimension;        //传感器尺寸

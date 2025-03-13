@@ -53,7 +53,7 @@ void Plane::sb_follow_update()
         
 
     //与目标机做偏航，用于校准，加快到达目标点的速度
-    offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow.target_bearing_yaw);
+    offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow._par_pro_vel * plane.sb_follow.target_bearing_yaw);
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
     target_loc.offset_bearing(offset_target_yaw, plane.sb_follow.target_offset_distance);
     //实现与僚机保持一定的高度差
