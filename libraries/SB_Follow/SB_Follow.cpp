@@ -17,6 +17,8 @@ const AP_Param::GroupInfo SB_Follow::var_info[] = {
 
     AP_GROUPINFO("PPV", 6, SB_Follow, _par_pro_vel,  1.0), 
 
+    AP_GROUPINFO("FILT", 7, SB_Follow, _filt_factor,  20), 
+
     AP_GROUPEND
 };
 
@@ -84,7 +86,7 @@ void SB_Follow::target_status_data_update()
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
         
-        formation_mode  = ap_radar->get_peer(id).from_mode % 10;
+        formation_mode  = ap_radar->get_peer(id).from_mode;
         target_sysid    = ap_radar->get_peer(id).sys_id;
 
     }else{
@@ -95,6 +97,10 @@ void SB_Follow::target_status_data_update()
     DBGF("radar_t: id:%d",id);
 #endif
 #endif
+    //计算罗盘偏差
+    static uint16_t target_compass_yaw_lat = 0;//保存旧罗盘数据
+    target_compass_yaw_diff = target_compass_yaw - target_compass_yaw_lat;
+    target_compass_yaw_lat = target_compass_yaw;
 
     static uint16_t target_loc_error_count = 0;//计数是否读出数据异常
 
@@ -127,7 +133,7 @@ void SB_Follow::target_status_data_update()
     //获取主机偏离角
     target_turn_yaw = wrap_360_cd(target_gps_yaw * 100 - ahrs.yaw_sensor);
     //高度过低
-    if((target_loc.alt + _alt_diff * 100) <  _min_alt * 100)
+    if((target_loc.alt + _alt_diff * 100) <  _min_alt * 100 && error_num_type <= 30)
         error_num_type = ALT_WAIN;
 
 #ifdef DEBUG_TARGET_DATA
@@ -144,29 +150,53 @@ void SB_Follow::target_status_data_update()
 uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 {
     //位置环部分
-    static float curr_distance,pos_out,min_pos = 100;
-    
+    static float curr_distance,pos_out;
+    //获取水平速度
+    Vector2f groundspeed = ahrs.groundspeed_vector(); 
     //获取但前距离目标机距离
     float _curr_distance = curr_loc.get_distance(target_loc) * cosf(radians(target_bearing_yaw));
-
-    curr_distance = lowPassFilter(_curr_distance,curr_distance,1.0);
+    curr_distance = lowPassFilter(_curr_distance,curr_distance,1.0); //低通滤波
 
     //简单的自适应控制，来抑制超调
-    static float target_distance_control_new = target_distance_control + 20;
-    if(curr_distance - target_distance_control > target_distance_control + 20){
-        target_distance_control_new = target_distance_control + 20;
-    }else if(curr_distance - target_distance_control > target_distance_control + 10){
-        target_distance_control_new -= 0.03;
-         target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10);
-    }else {
-        target_distance_control_new -= 0.03;
-        if(target_distance_control_new < target_distance_control)
+    static float target_distance_filte = 0;
+    target_distance_filte = lowPassFilter(curr_distance,target_distance_filte,0.05);
+
+    //设置的滤波参数太大，直接报错
+    if((uint8_t)(_filt_factor * 0.1) > 15)
+        error_num_type = FILTER_ERROR;
+
+    static uint8_t pos_flag[15];
+    
+    static float target_distance_control_new = target_distance_control + _filt_factor;
+    
+    if(target_distance_filte -  target_distance_control > _filt_factor){
+        if(pos_flag[(uint8_t)(_filt_factor * 0.1)] > 10 || (target_distance_filte -  target_distance_control > _filt_factor + 10)){
+            pos_flag[(uint8_t)(_filt_factor * 0.1)] = 0;
+            target_distance_control_new = target_distance_control + _filt_factor;
+        }     
+    }
+    for(int i = _filt_factor * 0.1; i > 0  ; i--){
+        
+        if((target_distance_filte -  target_distance_control)  >  10 * i && target_distance_filte -  target_distance_control  <  10 * (i + 1)){
+            if(pos_flag[i]  < 20)
+                pos_flag[i] ++;
+            target_distance_control_new -= (0.05);
+            if(pos_flag[i - 1] > 10){
+                pos_flag[i - 1] = 0;
+                target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10 * i );
+            }
+        }
+    }
+    if(target_distance_filte  < target_distance_control + 10){
+        if(pos_flag[0]  < 20)
+            pos_flag[0] ++;
+        target_distance_control_new -= (0.05);
+        if(target_distance_control_new < target_distance_control){
             target_distance_control_new = target_distance_control;
+        }    
     }
 
     float target_distance_error = curr_distance - target_distance_control_new;
-    //获取距离最小值，用于衡量控制能力
-    min_pos = MIN(min_pos,_curr_distance); 
 
     float scaler = abs(curr_distance) * 0.2;
 
@@ -184,8 +214,6 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     //速度环部分
     static float target_speed_control;
 
-    Vector2f groundspeed = ahrs.groundspeed_vector(); //获取水平速度
-
     target_speed_control = target_speed + pos_out;
     //结合系统参数进行速度限幅
     target_speed_control = constrain_float(target_speed_control,aparm.airspeed_min,aparm.airspeed_max);
@@ -194,6 +222,24 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     *speed_out = speed_pid_control.get_pid(curr_speed_error,1);
 
+    static float min_pos = 100;
+    //获取距离最小值，用于衡量控制能力
+    min_pos = MIN(min_pos,_curr_distance); 
+    
+#if !DEBUG_SIM_GPS
+    static float curll_speed_old;
+    float accel;
+    uint8_t throttle;
+    //获取加速度   m/s^2
+    accel = (groundspeed.length() - curll_speed_old) /  (dt * 1000);
+    //获取油门值
+    throttle = SRV_Channels::get_output_scaled(SRV_Channel::k_throttle);
+
+    //保存旧的速度信息
+    curll_speed_old = groundspeed.length();
+
+    Log_Write_control(AP_HAL::millis(),target_distance_control_new,target_distance_error,target_speed_control,curr_speed_error,accel,throttle);
+#endif
 
 #ifdef DEBUG_CONTROL_GOU_DATA
     DBGF("control: po: %f pe: %f pc: %f pm: %f pt: %f", pos_out, target_distance_error,curr_distance,min_pos,target_distance_control_new);
@@ -204,6 +250,9 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 }
 uint8_t SB_Follow::control_data_airspeed_update(float* speed_out, float dt)
 {
+    //关闭该功能
+    return CLOSE_FUNCTION;
+
     //位置环部分
     static float curr_distance,pos_out,min_pos = 100;
     
@@ -212,14 +261,24 @@ uint8_t SB_Follow::control_data_airspeed_update(float* speed_out, float dt)
 
     curr_distance = lowPassFilter(_curr_distance,curr_distance,1.0);
     //简单的自适应控制，来抑制超调
-    static float target_distance_control_new = target_distance_control + 20;
-    if(curr_distance - target_distance_control > target_distance_control + 20){
-        target_distance_control_new = target_distance_control + 20;
-    }else if(curr_distance - target_distance_control > target_distance_control + 10){
-        target_distance_control_new -= 0.1;
-         target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10);
-    }else {
-        target_distance_control_new -= 0.1;
+
+    static float target_distance_filte = 0;
+    target_distance_filte = lowPassFilter(curr_distance,target_distance_filte,0.05);
+    
+    static float target_distance_control_new = target_distance_control + _filt_factor;
+
+    if(target_distance_filte -  target_distance_control > _filt_factor){
+        target_distance_control_new = target_distance_control + _filt_factor;
+    }
+    for(int i = _filt_factor * 0.1; i > 0  ; i--){
+        
+        if((target_distance_filte -  target_distance_control)  >  10 * i && target_distance_filte -  target_distance_control  <  10 * (i + 1)){
+            target_distance_control_new -= 0.07;
+            target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10 * i );
+        }
+    }
+    if(target_distance_filte  < target_distance_control + 10){
+        target_distance_control_new -= 0.07;
         if(target_distance_control_new < target_distance_control)
             target_distance_control_new = target_distance_control;
     }
@@ -240,7 +299,7 @@ uint8_t SB_Follow::control_data_airspeed_update(float* speed_out, float dt)
         pos_pid_control_ais.overshoot_scaler_I(0.01);
     }
 
-    *speed_out = pos_out;
+    *speed_out = pos_out + target_speed * 0.2;
     
     
 #ifdef DEBUG_CONTROL_AIS_DATA
@@ -423,7 +482,9 @@ void SB_Follow::put_error_num(void)
         gcs().send_text(MAV_SEVERITY_INFO,"FORMATION_ERROR");
         /* code */
         break;
-
+    case FILTER_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"FILTER_ERROR");
+        break;
     /****************警告********************/
     case ALT_WAIN:
         gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");

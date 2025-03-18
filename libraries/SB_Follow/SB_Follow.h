@@ -15,15 +15,19 @@
 #include <PID/PID.h>
 #include <AP_Scheduler/AP_Scheduler.h>
 #include <AP_Radar/AP_Radar.h>
-
+#include <SRV_Channel/SRV_Channel.h>
 //是否开启该类
 #define SB_FOLLOW_ENABLED 1
 
 #if SB_FOLLOW_ENABLED
 
-#define DEBUG_SIM_GPS 0 //仿真辅助功能
+#define DEBUG_SIM_GPS 1 //仿真辅助功能
 #define CONTROL_THROTTLE 1 //是否开启油门控制的位置环与速度环
 #endif
+
+
+#include "LogStructure.h"
+
 //仿真接收数据包
 typedef struct sim_start_data_t
 {
@@ -45,7 +49,8 @@ public:
     AP_Int8  _off_x;                    //队形x水平差距
     AP_Int8  _off_y;                    //队形y水平差距
     AP_Int8  _min_alt;                  //跟机最低高度
-    AP_Float  _par_pro_vel; 
+    AP_Int8 _filt_factor;              //防止超调的滤波因子
+    AP_Float  _par_pro_vel;             //快速归正参数
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
@@ -60,10 +65,11 @@ public:
     //空速控制
     PID pos_pid_control_ais{3.1, 1.5, 0.03, 500};
     //目标数据
-    Location target_loc;            //目标位置
-    float target_speed;             //目标速度
-    int16_t target_compass_yaw;    //目标罗盘角度 0 ~ 360 
-    int16_t target_gps_yaw;        //目标GPS角度 0 ~ 360
+    Location target_loc;                //目标位置
+    float target_speed;                 //目标速度
+    int16_t target_compass_yaw;         //目标罗盘角度 0 ~ 360 
+    int16_t target_gps_yaw;             //目标GPS角度 0 ~ 360
+    int16_t target_compass_yaw_diff;    //目标罗盘角度差
 
     uint8_t target_sysid;           //目标系统ID
     uint8_t formation_mode;         //阵型模式
@@ -98,8 +104,11 @@ public:
         TARGET_LOC_ERROR = 32,      //目标定位获取错误
         CONTROL_ERROR = 33,         //控制错误
         FORMATION_ERROR = 34,       //队形错误
+        FILTER_ERROR    = 35,       //滤波错误
 
         ALT_WAIN = 11,         //高度异常
+
+        CLOSE_FUNCTION = 100, //关闭该功能
     };
     //队形模式
     enum Mode_follow
@@ -150,6 +159,10 @@ public:
     int8_t get_turn_direction(void);
     //错误码打印
     void put_error_num(void);
+    /****************************日志*********************************/
+    void Wrire_SB(void);
+    void Log_Write_control(uint64_t time_u,float exp_pos,float pos_error,float exp_spd,float spd_error,float accel,uint8_t throttle);
+
 };
 
 namespace AP {
@@ -164,9 +177,9 @@ namespace AP {
 
 #define DBGF(...) do { if (DEBUG) { gcs().send_text(MAV_SEVERITY_INFO, ##__VA_ARGS__); } } while (0)
 
-#define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
+// #define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
-// #define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
+#define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
 // #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
 // #define DEBUG_FORM_DATA         //查看队形数据
-#define DEBUG_RADAR_DATA        //查看雷达数据
+// #define DEBUG_RADAR_DATA        //查看雷达数据

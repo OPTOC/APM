@@ -1486,6 +1486,13 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
     SB_Follow *sb_follow = AP::sb_follow();
     uint8_t sys_m = sb_follow->curr_sysid * 10 + sb_follow->_from_mode;
     
+    float target_speed = 0;
+    if(ahrs.using_airspeed_sensor())
+        ahrs.airspeed_estimate(target_speed);
+    else
+        target_speed = ground_speed(0);
+        
+
     mavlink_msg_gps_raw_int_send(
         chan,
         last_fix_time_ms(0)*(uint64_t)1000,
@@ -1496,7 +1503,7 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
         alt_relative * 100, // in cm
         get_hdop(0),
         get_vdop(0),
-        ground_speed(0)*100,  // cm/s
+        target_speed  * 100,     // in cm/s
         ground_course(0)*100, // 1/100 degrees,
         num_sats(0),
         height_elipsoid_mm,   // Ellipsoid height in mm

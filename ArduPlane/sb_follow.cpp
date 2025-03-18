@@ -40,6 +40,12 @@ void Plane::sb_follow_update()
         plane.set_mode(Mode::Number::GUIDED, ModeReason::RC_COMMAND); 
 #endif
     
+    // sb_follow.Wrire_SB();
+
+    //如果从机不是GUIDED模式，跳出控制
+    if(plane.control_mode->mode_number() != Mode::Number::GUIDED)
+        return;
+        
     if(plane.sb_follow.error_num_type == SB_Follow::CURR_IS_HOST){
         //主机处理
         // sb_follow.control_data_airspeed_update(nullptr,0);
@@ -50,10 +56,11 @@ void Plane::sb_follow_update()
         target_loc.alt += 6000;
         goto error;
     }
+    
         
 
     //与目标机做偏航，用于校准，加快到达目标点的速度
-    offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow._par_pro_vel * plane.sb_follow.target_bearing_yaw);
+    offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow._par_pro_vel * plane.sb_follow.target_bearing_yaw + plane.sb_follow.target_compass_yaw_diff);
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
     target_loc.offset_bearing(offset_target_yaw, plane.sb_follow.target_offset_distance);
     //实现与僚机保持一定的高度差

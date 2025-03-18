@@ -662,7 +662,7 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_raw_gps(sbuf_t *dst)
     //发送航向角过去
     AP_AHRS &ahrs = AP::ahrs();
     gps_state.ground_course_cd = ahrs.yaw_sensor * 0.1;//单位 0 ~ 3600
-
+    
     // handle airspeed override
     bool airspeed_en = false;
 #if OSD_ENABLED
@@ -676,7 +676,7 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_raw_gps(sbuf_t *dst)
     if (airspeed_en) { //如果有空速计
         airspeed_state_t airspeed_state;
         update_airspeed(airspeed_state);
-        gps_state.speed_cms = airspeed_state.airspeed_estimate_ms * 100;           // airspeed in mm/s
+        gps_state.speed_cms = airspeed_state.airspeed_estimate_ms * 100;           // airspeed in cm/s
     }
     sbuf_write_data(dst, &gps_state, sizeof(gps_state));
     return MSP_RESULT_ACK;

@@ -269,11 +269,12 @@ void Plane::calc_airspeed_errors()
 
     //FOLLOW 空速控制
     float speed_off = 0;
-    if(sb_follow.fiy_mode == Mode::Number::GUIDED && plane.sb_follow.control_data_airspeed_update(&speed_off,0) == SB_Follow::SB_FOLLOW_OK){
+    if(sb_follow.fiy_mode == Mode::Number::GUIDED && plane.sb_follow.control_data_airspeed_update(&speed_off,0) == SB_Follow::SB_FOLLOW_OK && sb_follow.error_num_type < 30){
         
-        target_airspeed_cm = (sb_follow.target_speed - 0.8) * 100 + (int32_t)(speed_off) ;
+        target_airspeed_cm = (sb_follow.target_speed) * 100 + (int32_t)(speed_off) ;
+        // gcs().send_text(MAV_SEVERITY_INFO,"AIRSPEED %f %f %f",(float)target_airspeed_cm * 0.01,sb_follow.target_speed,speed_off);
     }
-    // gcs().send_text(MAV_SEVERITY_INFO,"AIRSPEED %d %f %d",target_airspeed_cm,speed_off,target_airspeed_cm_old);
+    
     // Apply airspeed limit
     target_airspeed_cm = constrain_int32(target_airspeed_cm, aparm.airspeed_min*100, aparm.airspeed_max*100);
 

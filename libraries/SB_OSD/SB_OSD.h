@@ -97,5 +97,5 @@ namespace AP {
     SB_OSD *sb_osd();
 };
 
-#define DEBUG_TARGET_DATA_OSD  //OSD目标数据
+// #define DEBUG_TARGET_DATA_OSD  //OSD目标数据
 // #define DEBUG_DRAW_DATA_OSD  //OSD画图数据
