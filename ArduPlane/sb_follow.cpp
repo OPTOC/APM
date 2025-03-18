@@ -7,6 +7,7 @@ void Plane::sb_follow_init()
 }
 void Plane::sb_follow_update()
 {
+    
     static uint32_t time_error;
     //获取一些plane数据
     plane.sb_follow.fiy_mode = plane.control_mode->mode_number(); //获取当前的飞行模式
@@ -25,19 +26,27 @@ void Plane::sb_follow_update()
         sb_follow.target_follow_type = ((plane.channel_sb_target_type->get_radio_in() + 100) * 0.0015 );
 
 #if DEBUG_SIM_GPS //仿真测试使用 作用：自动切换模式以及解锁
+    static uint8_t debug_sim_type = 0;
     if(AP_Notify::flags.gps_fusion && AP_Notify::flags.pre_arm_check \
-    && plane.control_mode->mode_number() != Mode::Number::GUIDED) //解锁
+    && plane.control_mode->mode_number() != Mode::Number::GUIDED && debug_sim_type == 0 ) //解锁
         AP::arming().arm(AP_Arming::Method::AUXSWITCH, true);
 
     if(AP_Notify::flags.gps_fusion && AP_Notify::flags.pre_arm_check \
     && plane.control_mode->mode_number() != Mode::Number::FLY_BY_WIRE_A\
-    && plane.control_mode->mode_number() != Mode::Number::GUIDED) //切换模式
-        plane.set_mode(Mode::Number::FLY_BY_WIRE_A, ModeReason::RC_COMMAND); 
+    && plane.control_mode->mode_number() != Mode::Number::GUIDED&& debug_sim_type == 1) //切换模式
+        plane.set_mode(Mode::Number::FLY_BY_WIRE_A, ModeReason::RC_COMMAND ); 
 
     Vector2f groundspeed = AP::ahrs().groundspeed_vector();//获取水平速度
     if(AP_Notify::flags.armed && plane.control_mode->mode_number() == Mode::Number::FLY_BY_WIRE_A\
-     && groundspeed.length() > 14 && plane.sb_follow.curr_sysid != 1)
+     && groundspeed.length() > 14 && plane.sb_follow.curr_sysid != 1 && debug_sim_type == 2)
         plane.set_mode(Mode::Number::GUIDED, ModeReason::RC_COMMAND); 
+    
+    if(AP_Notify::flags.armed && debug_sim_type == 0)
+        debug_sim_type = 1;
+    if(plane.control_mode->mode_number() == Mode::Number::FLY_BY_WIRE_A && debug_sim_type == 1)
+        debug_sim_type = 2;
+    if(plane.control_mode->mode_number() == Mode::Number::GUIDED && debug_sim_type == 2)
+        debug_sim_type = 3;
 #endif
     
     // sb_follow.Wrire_SB();

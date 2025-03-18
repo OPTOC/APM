@@ -21,7 +21,7 @@
 
 #if SB_FOLLOW_ENABLED
 
-#define DEBUG_SIM_GPS 1 //仿真辅助功能
+#define DEBUG_SIM_GPS 0 //仿真辅助功能
 #define CONTROL_THROTTLE 1 //是否开启油门控制的位置环与速度环
 #endif
 

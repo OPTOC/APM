@@ -165,6 +165,20 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     if((uint8_t)(_filt_factor * 0.1) > 15)
         error_num_type = FILTER_ERROR;
 
+    //获取空速与地速差 以及滤波器差值比例
+    float aispeeds_ground_diff = 0, filter_diff = 0;
+    if(airspeed->get_airspeed() > 0 && airspeed->get_airspeed() < 100){
+        aispeeds_ground_diff = airspeed->get_airspeed() - groundspeed.length();
+        //将数据局限在-1到1之间，并且范围是25m/s
+        aispeeds_ground_diff = aispeeds_ground_diff  / 25.0f ; 
+
+        aispeeds_ground_diff = constrain_float(aispeeds_ground_diff, -1.0f, 1.0f);
+
+        aispeeds_ground_diff = aispeeds_ground_diff * 0.45f ;
+    }
+    filter_diff = 0.05f + aispeeds_ground_diff;
+    filter_diff = constrain_float(filter_diff, 0.005f, 0.5f);
+
     static uint8_t pos_flag[15];
     
     static float target_distance_control_new = target_distance_control + _filt_factor;
@@ -176,21 +190,23 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
         }     
     }
     for(int i = _filt_factor * 0.1; i > 0  ; i--){
-        
+
         if((target_distance_filte -  target_distance_control)  >  10 * i && target_distance_filte -  target_distance_control  <  10 * (i + 1)){
             if(pos_flag[i]  < 20)
                 pos_flag[i] ++;
-            target_distance_control_new -= (0.05);
+            target_distance_control_new -= filter_diff;
             if(pos_flag[i - 1] > 10){
                 pos_flag[i - 1] = 0;
                 target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10 * i );
             }
+            if(target_distance_control_new - target_distance_control < 10 * (i - 1))
+                target_distance_control_new = target_distance_control;
         }
     }
     if(target_distance_filte  < target_distance_control + 10){
         if(pos_flag[0]  < 20)
             pos_flag[0] ++;
-        target_distance_control_new -= (0.05);
+        target_distance_control_new -= filter_diff;
         if(target_distance_control_new < target_distance_control){
             target_distance_control_new = target_distance_control;
         }    
@@ -243,7 +259,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
 #ifdef DEBUG_CONTROL_GOU_DATA
     DBGF("control: po: %f pe: %f pc: %f pm: %f pt: %f", pos_out, target_distance_error,curr_distance,min_pos,target_distance_control_new);
-    DBGF("so: %f se: %f sc: %f ", *speed_out, curr_speed_error,groundspeed.length());
+    DBGF("so: %f se: %f sc: %f gsd: %f ", *speed_out, curr_speed_error,groundspeed.length(),aispeeds_ground_diff);
 #endif
 
     return SB_FOLLOW_OK;

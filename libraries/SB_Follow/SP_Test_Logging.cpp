@@ -6,7 +6,7 @@
 #include <AP_Logger/AP_Logger.h>
 
 #if !DEBUG_SIM_GPS 
-
+//
 void SB_Follow::Log_Write_control(uint64_t time_u,float exp_pos,float pos_error,float exp_spd,float spd_error,float accel,uint8_t throttle)
 {
     log_sb_control pkt = {
