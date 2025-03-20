@@ -940,6 +940,7 @@ void AP_TECS::_detect_bad_descent(void)
 
 void AP_TECS::_update_pitch(void)
 {
+    //主要是根据能效比来控制飞行器的飞行器，并根据比值来确定俯仰是控制飞行器的高度还是速度
     // Calculate Speed/Height Control Weighting
     // This is used to determine how the pitch control prioritises speed and height control
     // A weighting of 1 provides equal priority (this is the normal mode of operation)
@@ -947,7 +948,7 @@ void AP_TECS::_update_pitch(void)
     // A SKE_weighting of 2 provides 100% priority to speed control. This is used when an underspeed condition is detected. In this instance, if airspeed
     // rises above the demanded value, the pitch angle will be increased by the TECS controller.
     _SKE_weighting = constrain_float(_spdWeight, 0.0f, 2.0f);
-    if (!(_ahrs.using_airspeed_sensor() || _use_synthetic_airspeed)) {
+    if (!(_ahrs.using_airspeed_sensor() || _use_synthetic_airspeed)) { ///如果没有空速则为0
         _SKE_weighting = 0.0f;
     } else if (_flight_stage == AP_FixedWing::FlightStage::VTOL) {
         // if we are in VTOL mode then control pitch without regard to
@@ -972,16 +973,19 @@ void AP_TECS::_update_pitch(void)
     // either weight can fade to 0, but don't go above 1 to prevent instability if tuned at a speed weight of 1 and wieghting is varied to end points in flight.
     SPE_weighting = MIN(SPE_weighting, 1.0f);
     _SKE_weighting = MIN(_SKE_weighting, 1.0f);
+    
+    //_SKE_weighting速度比值
+    //SPE_weighting高度比值
 
     // Calculate demanded specific energy balance and error
     float SEB_dem = _SPE_dem * SPE_weighting - _SKE_dem * _SKE_weighting;
     float SEB_est = _SPE_est * SPE_weighting - _SKE_est * _SKE_weighting;
-    float SEB_error = SEB_dem - SEB_est;
+    float SEB_error = SEB_dem - SEB_est; 
 
     // track demanded height using the specified time constant
     float SEBdot_dem = _hgt_rate_dem * GRAVITY_MSS * SPE_weighting + SEB_error / timeConstant();
-    const float SEBdot_dem_min = - _maxSinkRate * GRAVITY_MSS;
-    const float SEBdot_dem_max = _maxClimbRate * GRAVITY_MSS;
+    const float SEBdot_dem_min = - _maxSinkRate * GRAVITY_MSS;//最大下降率
+    const float SEBdot_dem_max = _maxClimbRate * GRAVITY_MSS; //最大上升率
     if (SEBdot_dem < SEBdot_dem_min) {
         SEBdot_dem = SEBdot_dem_min;
         _SEBdot_dem_clip = clipStatus::MIN;
@@ -1375,10 +1379,8 @@ void AP_TECS::update_pitch_throttle(int32_t hgt_dem_cm,
     // Note that caller can demand the use of
     // synthetic airspeed for one loop if needed. This is required
     // during QuadPlane transition when pitch is constrained
-    //FOLLOW 油门控制
-    SB_Follow *sb_follow = AP::sb_follow();
-
-    if ((_ahrs.using_airspeed_sensor() || _use_synthetic_airspeed || _use_synthetic_airspeed_once) && sb_follow->fiy_mode != 15 ) {
+    //FOLLOW 判断速度控制还是油门控制
+    if ((_ahrs.using_airspeed_sensor() || _use_synthetic_airspeed || _use_synthetic_airspeed_once)) {
         _update_throttle_with_airspeed();
         _use_synthetic_airspeed_once = false;
         _using_airspeed_for_throttle = true;

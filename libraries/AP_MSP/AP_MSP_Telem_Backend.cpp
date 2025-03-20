@@ -664,20 +664,21 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_raw_gps(sbuf_t *dst)
     gps_state.ground_course_cd = ahrs.yaw_sensor * 0.1;//单位 0 ~ 3600
     
     // handle airspeed override
-    bool airspeed_en = false;
-#if OSD_ENABLED
-    AP_MSP *msp = AP::msp();
-    if (msp == nullptr) {
-        return MSP_RESULT_ERROR;
-    }
+//     bool airspeed_en = false;
+// #if OSD_ENABLED
+//     AP_MSP *msp = AP::msp();
+//     if (msp == nullptr) {
+//         return MSP_RESULT_ERROR;
+//     }
 
-    airspeed_en = osd->screen[msp->_msp_status.current_screen].aspeed.enabled;
-#endif
-    if (airspeed_en) { //如果有空速计
+//     airspeed_en = osd->screen[msp->_msp_status.current_screen].aspeed.enabled;
+// #endif
+    if (ahrs.using_airspeed_sensor()) { //如果有空速计
         airspeed_state_t airspeed_state;
         update_airspeed(airspeed_state);
         gps_state.speed_cms = airspeed_state.airspeed_estimate_ms * 100;           // airspeed in cm/s
     }
+    gcs().send_text(MAV_SEVERITY_INFO,"%d ", ahrs.using_airspeed_sensor());
     sbuf_write_data(dst, &gps_state, sizeof(gps_state));
     return MSP_RESULT_ACK;
 }

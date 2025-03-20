@@ -273,6 +273,7 @@ void Plane::calc_airspeed_errors()
         
         target_airspeed_cm = (sb_follow.target_speed) * 100 + (int32_t)(speed_off) ;
         // gcs().send_text(MAV_SEVERITY_INFO,"AIRSPEED %f %f %f",(float)target_airspeed_cm * 0.01,sb_follow.target_speed,speed_off);
+        // gcs().send_text(MAV_SEVERITY_INFO,"%f %f",sb_follow.target_speed,(float)target_airspeed_cm * 0.01);
     }
     
     // Apply airspeed limit

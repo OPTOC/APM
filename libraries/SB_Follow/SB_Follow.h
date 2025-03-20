@@ -22,7 +22,7 @@
 #if SB_FOLLOW_ENABLED
 
 #define DEBUG_SIM_GPS 0 //仿真辅助功能
-#define CONTROL_THROTTLE 1 //是否开启油门控制的位置环与速度环
+#define CONTROL_THROTTLE 0 //是否开启油门控制的位置环与速度环
 #endif
 
 
@@ -179,7 +179,7 @@ namespace AP {
 
 // #define DEBUG_TARGET_DATA  //查看接收到的数据是否正常
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
-#define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
+// #define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
 // #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
 // #define DEBUG_FORM_DATA         //查看队形数据
 // #define DEBUG_RADAR_DATA        //查看雷达数据
