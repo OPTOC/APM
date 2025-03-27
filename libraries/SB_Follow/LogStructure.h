@@ -4,26 +4,41 @@
 
 #if !DEBUG_SIM_GPS
 
-#define LOG_SB_MSG  LOG_SB_CONTROL_MSG,
+#define LOG_SB_MSG  LOG_SB_CONTROL_MSG, LOG_SB_TARGET_DATA,
 #include <AP_Logger/LogStructure.h>
 
 
 struct PACKED log_sb_control { //新增记录log
     LOG_PACKET_HEADER;
     uint64_t time_us;
+    uint16_t time_cycle;            //运行周期
     float exp_pos;                  //期望位置
     float pos_error;                //目标位置误差
     float exp_spd;                  //期望速度
     float spd_error;                //速度误差
     float accel;                    //加速度数据
     uint8_t throttle;                //油门输出
-
 };
+struct PACKED log_sb_target_data { //新增记录log
+    LOG_PACKET_HEADER;
+    uint64_t time_us;
+    uint16_t radar_time_cycle;              //雷达数据接收间隔
+    uint16_t radar_to_fly_time_cycle;       //飞控接收雷达数据的时间间隔
+    uint32_t radar_lost_pack;                     //无线通讯丢包数雷达
+    int32_t target_lat;                     //目标位置信息
+    int32_t target_lng;
+    int32_t target_alt;
+    float   target_speed;                   //目标速度
+    int16_t target_compass_yaw;             //目标罗盘角度  0 ~ 360
+    int16_t target_gps_yaw;                 //目标GPS角度   0 ~ 360
+};
+
 
 #define LOG_STRUCTURE_SB_FOLLOW                                         \
     { LOG_SB_CONTROL_MSG, sizeof(log_sb_control), \
-    "SBC",   "QfffffB", "TimeUS,EPos,PErr,ESpd,SErr,Accel,ThO", "smmnno-", "F------", false }, /*新增写入log*/
-    
+    "SBC",   "QfffffB", "TimeUS,EPos,PErr,ESpd,SErr,Accel,ThO", "smmnno-", "F------", false }, /*记录油门控制数据*/  \
+    { LOG_SB_TARGET_DATA, sizeof(log_sb_target_data), \
+    "SBT",   "QHHIiiifhh", "TimeUS,Rtc,Rftc,RLost,Tlat,Tlng,Talt,TSpd,TCY,TGY", "s---------", "F---------", false },  /*记录雷达获取目标数据*/
 #else
 
 #define LOG_SB_MSG

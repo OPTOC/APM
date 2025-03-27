@@ -7,7 +7,9 @@ void Plane::sb_follow_init()
 }
 void Plane::sb_follow_update()
 {
-    
+    // static uint32_t time_end = 0;
+    // DBGF("mini %ld",AP_HAL::micros() - time_end);
+    // time_end = AP_HAL::micros();
     static uint32_t time_error;
     //获取一些plane数据
     plane.sb_follow.fiy_mode = plane.control_mode->mode_number(); //获取当前的飞行模式
@@ -24,7 +26,8 @@ void Plane::sb_follow_update()
         sb_follow.follow_mode = ((plane.channel_sb_follow->get_radio_in() + 100) * 0.0015 ); //获取跟随模式
     if(plane.channel_sb_target_type != nullptr)
         sb_follow.target_follow_type = ((plane.channel_sb_target_type->get_radio_in() + 100) * 0.0015 );
-
+    //获取期望横滚值
+    sb_follow.curr_nav_roll_cd = plane.nav_roll_cd;
 #if DEBUG_SIM_GPS //仿真测试使用 作用：自动切换模式以及解锁
     static uint8_t debug_sim_type = 0;
     if(AP_Notify::flags.gps_fusion && AP_Notify::flags.pre_arm_check \
@@ -48,7 +51,6 @@ void Plane::sb_follow_update()
     if(plane.control_mode->mode_number() == Mode::Number::GUIDED && debug_sim_type == 2)
         debug_sim_type = 3;
 #endif
-    
     // sb_follow.Wrire_SB();
 
     //如果从机不是GUIDED模式，跳出控制
@@ -66,10 +68,8 @@ void Plane::sb_follow_update()
         goto error;
     }
     
-        
-
     //与目标机做偏航，用于校准，加快到达目标点的速度
-    offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow._par_pro_vel * plane.sb_follow.target_bearing_yaw + plane.sb_follow.target_compass_yaw_diff);
+    offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow.target_bearing_yaw);
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
     target_loc.offset_bearing(offset_target_yaw, plane.sb_follow.target_offset_distance);
     //实现与僚机保持一定的高度差
@@ -94,5 +94,4 @@ host_processing:
         time_error = AP_HAL::millis();
         sb_follow.put_error_num();
     }
-
 }

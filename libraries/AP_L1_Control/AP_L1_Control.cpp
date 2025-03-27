@@ -417,7 +417,7 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
 
     //Calculate radial position and velocity errors
     float xtrackVelCirc = -ltrackVelCap; // Radial outbound velocity - reuse previous radial inbound velocity
-    //游荡半径
+    //FOLLOW 游荡半径
     SB_Follow *sp_follow = AP::sb_follow();
 
     float xtrackErrCirc;

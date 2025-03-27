@@ -459,6 +459,7 @@ void Plane::calc_throttle()
     float commanded_throttle;
     float speed_throttle;
     static uint32_t time_end = 0;
+    //FOLLOW 油门控制
     if(plane.sb_follow.fiy_mode == Mode::Number::GUIDED && plane.sb_follow.control_data_ground_update(&speed_throttle,AP_HAL::millis() - time_end) == SB_Follow::SB_FOLLOW_OK && CONTROL_THROTTLE && sb_follow.error_num_type < 30)    
     {
         
@@ -607,7 +608,12 @@ void Plane::calc_nav_pitch()
  */
 void Plane::calc_nav_roll()
 {
-    int32_t commanded_roll = nav_controller->nav_roll_cd();
+    //FOLLOW 添加拐弯补偿
+    int32_t commanded_roll = 0;
+    if(sb_follow.fiy_mode == Mode::Number::GUIDED && abs(sb_follow.distance_diff) < 100)
+        commanded_roll = nav_controller->nav_roll_cd() + constrain_int32(sb_follow.turn_compensation_control(), -3500 , 3500) * sb_follow._par_pro_vel;
+    else
+        commanded_roll = nav_controller->nav_roll_cd();
     nav_roll_cd = constrain_int32(commanded_roll, -roll_limit_cd, roll_limit_cd);
     update_load_factor();
 }

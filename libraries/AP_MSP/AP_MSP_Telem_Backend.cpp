@@ -678,7 +678,7 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_raw_gps(sbuf_t *dst)
         update_airspeed(airspeed_state);
         gps_state.speed_cms = airspeed_state.airspeed_estimate_ms * 100;           // airspeed in cm/s
     }
-    gcs().send_text(MAV_SEVERITY_INFO,"%d ", ahrs.using_airspeed_sensor());
+    // gcs().send_text(MAV_SEVERITY_INFO,"%d ", ahrs.using_airspeed_sensor());
     sbuf_write_data(dst, &gps_state, sizeof(gps_state));
     return MSP_RESULT_ACK;
 }
@@ -693,12 +693,14 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         int8_t _x_off;
         int8_t _y_off;
         int8_t from_mode;
+        // int16_t curr_nav_roll_cd;
     } elrs_data {
         sysid : (uint8_t)(sb_follow->curr_sysid),               //发送ID和队形模式
         _off_alt : (int8_t)(sb_follow->_alt_diff),               //发送高度差
         _x_off : (int8_t)(sb_follow->_off_x),                    //发送x偏移
         _y_off : (int8_t)(sb_follow->_off_y),
-        from_mode : (int8_t)(sb_follow->_from_mode)     
+        from_mode : (int8_t)(sb_follow->_from_mode),
+        // curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd)     
     };
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
 #endif

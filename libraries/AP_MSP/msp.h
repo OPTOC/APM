@@ -140,8 +140,12 @@ typedef struct PACKED {
     uint16_t speed;
     uint8_t lq;
     uint8_t sys_id; //新增目标ID
+    uint16_t time_cycle; //雷达数据接收间隔
+    uint32_t lost_pack; //无线通讯丢包数
+    // int16_t curr_nav_roll_cd; //拐弯目标翻滚值
     uint8_t curr_id; //信息雷达ID
     uint8_t target_id;
+
     //需要修改的参数
     int8_t off_alt;
     int8_t x_off;

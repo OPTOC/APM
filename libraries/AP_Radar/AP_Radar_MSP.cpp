@@ -65,7 +65,9 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].lq = pkt.lq;
     peers[id].last_update = AP_HAL::millis();
     peers[id].sys_id = pkt.sys_id;    //系统ID
+    peers[id].time_cycle = pkt.time_cycle; //雷达数据接收间隔
     peers[id].from_mode = pkt.from_mode; //队形模式
+    peers[id].lost_pack = pkt.lost_pack; //无线通讯丢包数
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();

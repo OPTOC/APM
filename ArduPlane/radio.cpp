@@ -234,7 +234,7 @@ int16_t Plane::rudder_input(void)
         // the user does not want any input except in these modes
         return 0;
     }
-    //FOLLOW GUIDED模式下不给获取
+    //FOLLOW GUIDED模式下不给获取偏航
     if (stick_mixing_enabled() && plane.control_mode->mode_number() != Mode::Number::GUIDED) {
         return channel_rudder->get_control_in();
     }

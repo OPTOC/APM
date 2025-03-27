@@ -3950,6 +3950,7 @@ void  GCS_MAVLINK::handle_gps_raw(const mavlink_message_t &msg)
         sb_follow->start_data_sim.target_yaw = gps_raw_int.yaw * 0.01;
         sb_follow->target_sysid = gps_raw_int.hdg_acc * 0.1;
         sb_follow->formation_mode = gps_raw_int.hdg_acc % 10;
+        sb_follow->target_nav_roll_cd = gps_raw_int.alt_ellipsoid;
     }
     
 }

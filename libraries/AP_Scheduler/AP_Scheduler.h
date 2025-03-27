@@ -100,7 +100,7 @@ public:
         FAST_TASK_PRI2 = 2,
         MAX_FAST_TASK_PRIORITIES = 3
     };
-
+    
     // initialise scheduler
     void init(const Task *tasks, uint8_t num_tasks, uint32_t log_performance_bit);
 

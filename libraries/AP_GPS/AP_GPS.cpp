@@ -1474,11 +1474,11 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
     float hacc = 0.0f;
     float vacc = 0.0f;
     float sacc = 0.0f;
-    float undulation = 0.0;
-    int32_t height_elipsoid_mm = 0;
-    if (get_undulation(0, undulation)) {
-        height_elipsoid_mm = loc.alt*10 - undulation*1000;
-    }
+    // float undulation = 0.0;
+    // int32_t height_elipsoid_mm = 0;
+    // if (get_undulation(0, undulation)) {
+    //     height_elipsoid_mm = loc.alt*10 - undulation*1000;
+    // }
     horizontal_accuracy(0, hacc);
     vertical_accuracy(0, vacc);
     speed_accuracy(0, sacc);
@@ -1506,7 +1506,8 @@ void AP_GPS::send_mavlink_gps_raw(mavlink_channel_t chan)
         target_speed  * 100,     // in cm/s
         ground_course(0)*100, // 1/100 degrees,
         num_sats(0),
-        height_elipsoid_mm,   // Ellipsoid height in mm
+        // height_elipsoid_mm,   // Ellipsoid height in mm
+        sb_follow->curr_nav_roll_cd, //改为发送目标roll
         hacc * 1000,          // one-sigma standard deviation in mm
         vacc * 1000,          // one-sigma standard deviation in mm
         sacc * 1000,          // one-sigma standard deviation in mm/s

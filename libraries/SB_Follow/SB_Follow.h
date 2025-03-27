@@ -22,7 +22,7 @@
 #if SB_FOLLOW_ENABLED
 
 #define DEBUG_SIM_GPS 0 //仿真辅助功能
-#define CONTROL_THROTTLE 0 //是否开启油门控制的位置环与速度环
+#define CONTROL_THROTTLE 1 //是否开启油门控制的位置环与速度环
 #endif
 
 
@@ -59,29 +59,36 @@ public:
     uint8_t fiy_mode;           //获取当前模式
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
+    int32_t curr_nav_roll_cd = 0;           //飞行器的期望横滚角
+    //控制参数保存
+    float distance_diff;     //与主机的间距
     //地速控制
-    PID speed_pid_control{5.6, 1.5, 0.008, 30};
-    PID pos_pid_control{0.8, 0.05, 0.004, 15};
+    PID speed_pid_control{6.1, 0.13, 0.005, 30};
+    PID pos_pid_control{0.4, 0.01, 0.008, 15};
     //空速控制
     PID pos_pid_control_ais{3.1, 1.5, 0.03, 500};
+    //转弯补偿控制
+    PID pos_pid_control_turn{0.6, 0.000, 0.006, 0};
     //目标数据
     Location target_loc;                //目标位置
     float target_speed;                 //目标速度
     int16_t target_compass_yaw;         //目标罗盘角度 0 ~ 360 
     int16_t target_gps_yaw;             //目标GPS角度 0 ~ 360
-    int16_t target_compass_yaw_diff;    //目标罗盘角度差
-
+    int16_t target_compass_yaw_diff;    //目标罗盘角度差 -360 ~ 360
+    int32_t target_nav_roll_cd = 0;         //目标飞行器的期望横滚角
     uint8_t target_sysid;           //目标系统ID
     uint8_t formation_mode;         //阵型模式
 
     //结合数据
+    uint16_t radar_time_cycle = 0; //雷达数据接收间隔
+    uint16_t radar_to_fly_time_cycle = 0; //飞控接收雷达数据的时间间隔
+    uint32_t radar_lost_pack = 0; //无线通讯丢包数
     int8_t follow_mode = 0;     //从机手控模式是否开启
     int8_t target_follow_type;  //目标跟随机型
     int16_t target_bearing_yaw;    //与目标的夹角   0 ~ 360
     uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
     int16_t target_offset_distance = 50; //目标偏移距离
-    int16_t target_distance_control = 20; //目标距离
-    
+    int16_t target_distance_control = 30; //目标距离
     float target_x_distance,target_y_distance; //从机队形距离
     
     float pitch_input, roll_input,throttle_input, yaw_input; //遥控器输入
@@ -134,6 +141,8 @@ public:
     uint8_t control_data_ground_update(float* speed_out, float dt);
     //控制数据更新 有空速计
     uint8_t control_data_airspeed_update(float* speed_out, float dt);
+    //转弯补偿控制
+    int32_t turn_compensation_control(void);
     //队形生成
     uint8_t formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw);
     //线性队形
@@ -161,8 +170,8 @@ public:
     void put_error_num(void);
     /****************************日志*********************************/
     void Wrire_SB(void);
-    void Log_Write_control(uint64_t time_u,float exp_pos,float pos_error,float exp_spd,float spd_error,float accel,uint8_t throttle);
-
+    void Log_Write_control(uint64_t time_u, uint16_t dt, float exp_pos,float pos_error,float exp_spd,float spd_error,float accel,uint8_t throttle);
+    void Log_Write_target_data(uint64_t time_u);
 };
 
 namespace AP {
@@ -181,5 +190,6 @@ namespace AP {
 // #define DEBUG_GUIDED_DATA  //查看GUIDED控制数据
 // #define DEBUG_CONTROL_GOU_DATA  //查看地速控制数据
 // #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
+// #define DEBUG_TUREN_COMPENSATION_DATA  //查看转弯补偿数据
 // #define DEBUG_FORM_DATA         //查看队形数据
 // #define DEBUG_RADAR_DATA        //查看雷达数据
