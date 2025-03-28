@@ -36,6 +36,7 @@ void SB_Follow::Log_Write_target_data(uint64_t time_u)
         target_speed                :   target_speed,
         target_compass_yaw          :   target_compass_yaw,
         target_gps_yaw              :   target_gps_yaw,
+        Distance_from_target        :   Distance_from_target,
     };
     AP::logger().WriteBlock(&pkt, sizeof(pkt));
 }

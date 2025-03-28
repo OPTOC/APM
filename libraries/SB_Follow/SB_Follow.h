@@ -80,6 +80,7 @@ public:
     uint8_t formation_mode;         //阵型模式
 
     //结合数据
+    float Distance_from_target; //与目标的距离
     uint16_t radar_time_cycle = 0; //雷达数据接收间隔
     uint16_t radar_to_fly_time_cycle = 0; //飞控接收雷达数据的时间间隔
     uint32_t radar_lost_pack = 0; //无线通讯丢包数

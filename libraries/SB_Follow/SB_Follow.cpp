@@ -102,6 +102,8 @@ void SB_Follow::target_status_data_update()
     DBGF("radar_t: id:%d",id);
 #endif
 #endif
+    //获取与目标间的距离
+    Distance_from_target = curr_loc.get_distance(target_loc);
     //计算罗盘偏差
     static uint16_t target_compass_yaw_lat = 0;//保存旧罗盘数据
     target_compass_yaw_diff = target_compass_yaw - target_compass_yaw_lat;
@@ -166,55 +168,56 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     float _curr_distance = curr_loc.get_distance(target_loc) * cosf(radians(target_bearing_yaw));
     curr_distance = lowPassFilter(_curr_distance,curr_distance,1.0); //低通滤波
 
-// 简单的自适应控制，来抑制超调 距离误差方式
-    static float target_distance_filte = 0;
-    target_distance_filte = lowPassFilter(curr_distance,target_distance_filte,0.05);
+// // 简单的自适应控制，来抑制超调 距离误差方式
+//     static float target_distance_filte = 0;
+//     target_distance_filte = lowPassFilter(curr_distance,target_distance_filte,0.05);
 
-    //设置的滤波参数太大，直接报错
-    if((uint8_t)(_filt_factor * 0.1) > 15)
-        error_num_type = FILTER_ERROR;
+//     //设置的滤波参数太大，直接报错
+//     if((uint8_t)(_filt_factor * 0.1) > 15)
+//         error_num_type = FILTER_ERROR;
 
-    static uint8_t pos_flag[15];
+//     static uint8_t pos_flag[15];
     
-    static float target_distance_control_new = target_distance_control + _filt_factor;
+//     static float target_distance_control_new = target_distance_control + _filt_factor;
     
-    if(target_distance_filte -  target_distance_control > _filt_factor){
-        if(pos_flag[(uint8_t)(_filt_factor * 0.1)] > 10 || (target_distance_filte -  target_distance_control > _filt_factor + 10)){
-            pos_flag[(uint8_t)(_filt_factor * 0.1)] = 0;
-            target_distance_control_new = target_distance_control + _filt_factor;
-        }     
-    }
-    for(int i = _filt_factor * 0.1; i > 0  ; i--){
+//     if(target_distance_filte -  target_distance_control > _filt_factor){
+//         if(pos_flag[(uint8_t)(_filt_factor * 0.1)] > 10 || (target_distance_filte -  target_distance_control > _filt_factor + 10)){
+//             pos_flag[(uint8_t)(_filt_factor * 0.1)] = 0;
+//             target_distance_control_new = target_distance_control + _filt_factor;
+//         }     
+//     }
+//     for(int i = _filt_factor * 0.1; i > 0  ; i--){
 
-        if((target_distance_filte -  target_distance_control)  >  10 * i && target_distance_filte -  target_distance_control  <  10 * (i + 1)){
-            if(pos_flag[i]  < 20)
-                pos_flag[i] ++;
-            target_distance_control_new -= 0.05f;
-            if(pos_flag[i - 1] > 10){
-                pos_flag[i - 1] = 0;
-                target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10 * i );
-            }
-            if(target_distance_control_new - target_distance_control < 10 * (i - 1))
-                target_distance_control_new = target_distance_control;
-        }
-    }
-    if(target_distance_filte  < target_distance_control + 10){
-        if(pos_flag[0]  < 20)
-            pos_flag[0] ++;
-        target_distance_control_new -= 0.05f;
-        if(target_distance_control_new < target_distance_control){
-            target_distance_control_new = target_distance_control;
-        }    
-    }
+//         if((target_distance_filte -  target_distance_control)  >  10 * i && target_distance_filte -  target_distance_control  <  10 * (i + 1)){
+//             if(pos_flag[i]  < 20)
+//                 pos_flag[i] ++;
+//             target_distance_control_new -= 0.05f;
+//             if(pos_flag[i - 1] > 10){
+//                 pos_flag[i - 1] = 0;
+//                 target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10 * i );
+//             }
+//             if(target_distance_control_new - target_distance_control < 10 * (i - 1))
+//                 target_distance_control_new = target_distance_control;
+//         }
+//     }
+//     if(target_distance_filte  < target_distance_control + 10){
+//         if(pos_flag[0]  < 20)
+//             pos_flag[0] ++;
+//         target_distance_control_new -= 0.05f;
+//         if(target_distance_control_new < target_distance_control){
+//             target_distance_control_new = target_distance_control;
+//         }    
+//     }
 //速度误差方式
-    // static float target_distance_control_new = target_distance_control;
-    // target_distance_control_new = MAX(target_distance_control_new,target_distance_control + (int8_t)((groundspeed.length() - target_speed) * 0.2) * 10 + ((int8_t)((groundspeed.length() - target_speed) * 0.2) - 1) * 5);
-    // target_distance_control_new -= (0.01f * _filt_factor);
-    // target_distance_control_new = MAX(target_distance_control_new,target_distance_control);
+    static float target_distance_control_new = target_distance_control;
+    target_distance_control_new = MAX(target_distance_control_new,target_distance_control + (int8_t)((groundspeed.length() - target_speed) * 0.2) * 10 + ((int8_t)((groundspeed.length() - target_speed) * 0.2) - 1) * 5);
+    target_distance_control_new -= (0.01f * _filt_factor);
+    target_distance_control_new = MAX(target_distance_control_new,target_distance_control);
 
+    // DBGF("t %f",target_distance_control_new);
     float target_distance_error = curr_distance - target_distance_control_new;
 
-    DBGF("t %f",target_distance_control_new);
+    
     // float scaler = abs(curr_distance) * 0.2;
 
     // pos_pid_control.set_scaler_I(scaler > 1 ? 1 : (scaler < 0.2 ? 0.2 : scaler));
@@ -250,11 +253,11 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     int16_t Throttle_output_ratio;
 
-    if(*speed_out > 0 )
+    // if(*speed_out > 0 )
         // Throttle_output_ratio = 1 - ((target_bearing_yaw_symbol / 180));
-        Throttle_output_ratio = 1 - ((target_bearing_yaw_symbol / 35) > 1 ? 1 : (target_bearing_yaw_symbol / 35));
-    else
-        Throttle_output_ratio = 1;
+    Throttle_output_ratio = 1 - ((target_bearing_yaw_symbol / 35) > 1 ? 1 : (target_bearing_yaw_symbol / 35));
+    // else
+    //     Throttle_output_ratio = 1;
 
     *speed_out *= Throttle_output_ratio;
     

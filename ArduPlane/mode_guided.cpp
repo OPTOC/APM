@@ -37,6 +37,7 @@ void ModeGuided::update()
 #endif
 
     // Received an external msg that guides roll in the last 3 seconds?
+    //如果收到一个外部的MSG消息包
     if (plane.guided_state.last_forced_rpy_ms.x > 0 &&
             millis() - plane.guided_state.last_forced_rpy_ms.x < 3000) {
         plane.nav_roll_cd = constrain_int32(plane.guided_state.forced_rpy_cd.x, -plane.roll_limit_cd, plane.roll_limit_cd);
