@@ -32,6 +32,7 @@ struct PACKED log_sb_target_data { //新增记录log
     int16_t target_compass_yaw;             //目标罗盘角度  0 ~ 360
     int16_t target_gps_yaw;                 //目标GPS角度   0 ~ 360
     float Distance_from_target;             //与目标间的距离
+    uint16_t error_num_type;                //错误码 
 };
 
 
@@ -39,7 +40,7 @@ struct PACKED log_sb_target_data { //新增记录log
     { LOG_SB_CONTROL_MSG, sizeof(log_sb_control), \
     "SBC",   "QHfffffB", "TimeUS,Tcle,EPos,PErr,ESpd,SErr,Accel,ThO", "s-mmnno-", "F-------", true }, /*记录油门控制数据*/  \
     { LOG_SB_TARGET_DATA, sizeof(log_sb_target_data), \
-    "SBT",   "QHHIiiifhhf", "TimeUS,Rtc,Rftc,RLost,Tlat,Tlng,Talt,TSpd,TCY,TGY,Tfdis", "s----------", "F----------", false },  /*记录雷达获取目标数据*/
+    "SBT",   "QHHIiiifhhfH", "TimeUS,Rtc,Rftc,RLost,Tlat,Tlng,Talt,TSpd,TCY,TGY,Tfdis,error", "s-----------", "F-----------", false },  /*记录雷达获取目标数据*/
 #else
 
 #define LOG_SB_MSG

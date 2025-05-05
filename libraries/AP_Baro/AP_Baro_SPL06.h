@@ -18,7 +18,13 @@
 class AP_Baro_SPL06 : public AP_Baro_Backend
 {
 public:
+	enum class Type {
+		UNKNOWN,
+		SPL06,
+		SPA06,
+	};
     AP_Baro_SPL06(AP_Baro &baro, AP_HAL::OwnPtr<AP_HAL::Device> dev);
+    static int32_t get_twos_complement(uint32_t raw, uint8_t length);
 
     /* AP_Baro public interface: */
     void update() override;
@@ -45,7 +51,9 @@ private:
 
     // Internal calibration registers
     int32_t _c00, _c10;
-    int16_t _c0, _c1, _c01, _c11, _c20, _c21, _c30;
+    int16_t _c0, _c1, _c01, _c11, _c20, _c21, _c30, _c31, _c40;
+
+    Type type;
 };
 
 #endif  // AP_BARO_SPL06_ENABLED

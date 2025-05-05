@@ -133,24 +133,22 @@ typedef enum : uint8_t {
 typedef struct PACKED {
     uint8_t radar_no;
     uint8_t state;
-    uint32_t lat;
-    uint32_t lon;
-    uint32_t alt;
-    uint16_t heading;
-    uint16_t speed;
-    uint8_t lq;
-    uint8_t sys_id; //新增目标ID
-    uint16_t time_cycle; //雷达数据接收间隔
-    uint32_t lost_pack; //无线通讯丢包数
-    // int16_t curr_nav_roll_cd; //拐弯目标翻滚值
-    uint8_t curr_id; //信息雷达ID
-    uint8_t target_id;
+    int32_t lat;      // decimal degrees latitude * 10000000
+    int32_t lon;      // decimal degrees longitude * 10000000
+    int32_t alt;      // cm
+    uint16_t heading; // deg
+    uint16_t speed;   // cm/s
+    uint8_t lq;       // lq
 
-    //需要修改的参数
-    int8_t off_alt;
-    int8_t x_off;
-    int8_t y_off;
-    int8_t from_mode;
+    uint8_t sys_id;         //目标ID
+    uint8_t curr_id;        //雷达ID
+    uint16_t time_cycle;    //雷达数据接收间隔
+    uint32_t lost_pack;     //丢包数
+    
+    uint8_t gcs_target_id;  //地面站需要修改的雷达号
+    uint8_t form_mode;      //队形模式
+    int8_t off_alt;         //修改高度差
+    int8_t interval;        //队形水平间距
 } msp_radar_pos_message_t;
 
 uint8_t msp_serial_checksum_buf(uint8_t checksum, const uint8_t *data, uint32_t len);

@@ -43,6 +43,7 @@ namespace AP {
 
 void SB_Follow::target_status_data_update()
 {
+    AP_Radar *ap_radar = AP_Radar::get_singleton();
     // int8_t error_num;
     //如果该机是领航机
     if(curr_sysid == 1){
@@ -59,7 +60,7 @@ void SB_Follow::target_status_data_update()
     if(!ahrs.get_location(curr_loc))         //获取但前位置
     {
         error_num_type = LOC_ERROR;
-        return;
+        goto data_error;
     }
     curr_home_loc = ahrs.get_home();        //获取当前home位置
 
@@ -71,8 +72,6 @@ void SB_Follow::target_status_data_update()
     static uint8_t id = 0;
     static uint32_t last_peer_change = 0,time_cycle = 0;
 
-    AP_Radar *ap_radar = AP_Radar::get_singleton();
-
     //定时获取ID
     if (AP_HAL::millis() - last_peer_change > 2000) {
         id = ap_radar->get_next_healthy_peer(id);
@@ -83,7 +82,7 @@ void SB_Follow::target_status_data_update()
     if (ap_radar->get_peer_healthy(id)){
 
         target_loc          = ap_radar->get_peer(id).location;
-        target_loc.alt      = target_loc.alt * 0.01; //单位转换为cm
+        // target_loc.alt      = target_loc.alt * 0.01; //单位转换为cm
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
         
@@ -93,10 +92,11 @@ void SB_Follow::target_status_data_update()
 
         radar_to_fly_time_cycle = AP_HAL::millis() - time_cycle;
         radar_lost_pack = ap_radar->get_peer(id).lost_pack;
+        
         time_cycle = AP_HAL::millis();
     }else{
         error_num_type  =  TARGET_LOC_ERROR;
-        return;
+        goto data_error;
     }
 #ifdef DEBUG_TARGET_DATA
     DBGF("radar_t: id:%d",id);
@@ -143,8 +143,9 @@ void SB_Follow::target_status_data_update()
     if((target_loc.alt + _alt_diff * 100) <  _min_alt * 100 && error_num_type <= 30)
         error_num_type = ALT_WAIN;
 
+data_error:
 #if !DEBUG_SIM_GPS
-    Log_Write_target_data(AP_HAL::millis());
+    Log_Write_target_data(AP_HAL::micros64());
 #endif
 
 #ifdef DEBUG_TARGET_DATA
@@ -213,8 +214,8 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     target_distance_control_new = MAX(target_distance_control_new,target_distance_control + (int8_t)((groundspeed.length() - target_speed) * 0.2) * 10 + ((int8_t)((groundspeed.length() - target_speed) * 0.2) - 1) * 5);
     target_distance_control_new -= (0.01f * _filt_factor);
     target_distance_control_new = MAX(target_distance_control_new,target_distance_control);
-
-    // DBGF("t %f",target_distance_control_new);
+    // if(0)
+        // DBGF("t %f",target_distance_control_new);
     float target_distance_error = curr_distance - target_distance_control_new;
 
     
@@ -277,7 +278,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     //保存旧的速度信息
     curll_speed_old = groundspeed.length();
 
-    Log_Write_control(AP_HAL::millis(),dt,target_distance_control_new,target_distance_error,target_speed_control,curr_speed_error,accel,throttle);
+    Log_Write_control(AP_HAL::micros64(),dt,target_distance_control_new,target_distance_error,target_speed_control,curr_speed_error,accel,throttle);
 #endif
 
 #ifdef DEBUG_CONTROL_GOU_DATA

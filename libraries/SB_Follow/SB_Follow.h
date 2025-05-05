@@ -62,6 +62,7 @@ public:
     int32_t curr_nav_roll_cd = 0;           //飞行器的期望横滚角
     //控制参数保存
     float distance_diff;     //与主机的间距
+    int8_t temp_interval;   //间距缓存
     //地速控制
     PID speed_pid_control{6.1, 0.13, 0.005, 30};
     PID pos_pid_control{0.4, 0.01, 0.008, 15};
@@ -193,4 +194,4 @@ namespace AP {
 // #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
 // #define DEBUG_TUREN_COMPENSATION_DATA  //查看转弯补偿数据
 // #define DEBUG_FORM_DATA         //查看队形数据
-// #define DEBUG_RADAR_DATA        //查看雷达数据
+#define DEBUG_RADAR_DATA        //查看雷达数据

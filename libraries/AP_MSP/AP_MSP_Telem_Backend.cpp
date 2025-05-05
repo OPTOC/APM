@@ -687,19 +687,21 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
 {
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();
+    // int8_t interval = (int8_t)((sb_follow->_off_x) * 1.41);
+    int8_t interval = sb_follow->temp_interval;
     const struct PACKED {
         uint8_t sysid;
         int8_t _off_alt;
-        int8_t _x_off;
-        int8_t _y_off;
-        int8_t from_mode;
+        int8_t _interval;
+        uint8_t from_mode;
+        int8_t Open_follow;
         // int16_t curr_nav_roll_cd;
     } elrs_data {
-        sysid : (uint8_t)(sb_follow->curr_sysid),               //发送ID和队形模式
-        _off_alt : (int8_t)(sb_follow->_alt_diff),               //发送高度差
-        _x_off : (int8_t)(sb_follow->_off_x),                    //发送x偏移
-        _y_off : (int8_t)(sb_follow->_off_y),
-        from_mode : (int8_t)(sb_follow->_from_mode),
+        sysid : (uint8_t)(sb_follow->curr_sysid),                   //发送ID和队形模式
+        _off_alt : (int8_t)(sb_follow->_alt_diff),                  //发送高度差
+        _interval : interval,                                       //发送x偏移
+        from_mode : (uint8_t)(sb_follow->_from_mode),
+        Open_follow : (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0),
         // curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd)     
     };
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));

@@ -2389,6 +2389,8 @@ void AP_GPS::Write_GPS(uint8_t i)
         altitude      : loc.alt,
         ground_speed  : ground_speed(i),
         ground_course : ground_course(i),
+        vel_x         : velocity(i).x,
+        vel_y         : velocity(i).y,
         vel_z         : velocity(i).z,
         yaw           : yaw_deg,
         used          : (uint8_t)(AP::gps().primary_sensor() == i)

@@ -58,6 +58,7 @@ public:
         uint16_t alt_m;
         uint16_t speed_cms;
         int16_t ground_course_cd;
+        uint16_t hdop;
     } gps_state_t;
 
     typedef struct airspeed_state_s {

@@ -66,7 +66,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].last_update = AP_HAL::millis();
     peers[id].sys_id = pkt.sys_id;    //系统ID
     peers[id].time_cycle = pkt.time_cycle; //雷达数据接收间隔
-    peers[id].from_mode = pkt.from_mode; //队形模式
+    peers[id].from_mode = pkt.form_mode; //队形模式
     peers[id].lost_pack = pkt.lost_pack; //无线通讯丢包数
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
@@ -74,10 +74,19 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
 
     //FOLLOW 修改系统ID  和 相离高度差
     sb_follow->sb_alter_sysid(pkt.curr_id);
-    if(pkt.target_id != 0){
+    // if(pkt.gcs_target_id != 0){
+    //     sb_follow->sb_alter_diffalt(pkt.off_alt);
+    //     int8_t interval = pkt.interval * 0.707;
+    //     sb_follow->sb_alter_xyoff(interval,interval);
+    //     sb_follow->sb_alter_from_mode(pkt.form_mode);
+    // }
+
+    if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id != 0)){
         sb_follow->sb_alter_diffalt(pkt.off_alt);
-        sb_follow->sb_alter_xyoff(pkt.x_off,pkt.y_off);
-        sb_follow->sb_alter_from_mode(pkt.from_mode);
+        int8_t interval = pkt.interval * 0.707;
+        sb_follow->temp_interval = pkt.interval;
+        sb_follow->sb_alter_xyoff(interval,interval);
+        sb_follow->sb_alter_from_mode(pkt.form_mode);
     }
         
 #endif
@@ -87,8 +96,8 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
 #else
     DBGF("radar: l:%ld l:%ld a:%ld",pkt.lat,pkt.lon,pkt.alt);
 #endif
-    DBGF("h:%d s:%d id:%d",pkt.heading,peers[id].speed,pkt.radar_no);
-    DBGF("i:%d ci:%d ti:%d of:%d x:%d y:%d fm:%d",pkt.sys_id,pkt.curr_id,pkt.target_id,pkt.off_alt,pkt.x_off,pkt.y_off,pkt.from_mode);
+    DBGF("h:%d s:%d id:%d ti:%d",pkt.heading,peers[id].speed,pkt.radar_no,pkt.gcs_target_id);
+    DBGF("i:%d ci:%d of:%d fm:%d",pkt.sys_id,pkt.curr_id,pkt.off_alt,pkt.form_mode);
 #endif
 }
 
