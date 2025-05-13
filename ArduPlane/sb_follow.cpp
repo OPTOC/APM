@@ -15,6 +15,25 @@ void Plane::sb_follow_update()
     plane.sb_follow.fiy_mode = plane.control_mode->mode_number(); //获取当前的飞行模式
 
     
+    // Location test_apm;
+    // test_apm.lat = 220000000;
+    // test_apm.lng = 1330000000;
+    // test_apm.alt = 0;
+
+    // Location test_apm_1;
+    // test_apm_1.lat = 220005320 ;
+    // test_apm_1.lng = 1330007425;
+    // test_apm_1.alt = 0;
+
+    // // Location test_apm_2 = test_apm;
+    // // test_apm_2.offset_bearing(30,100);
+
+    // // float _curr_distance = test_apm.get_distance(test_apm_2);
+    // // // float target_distance_error = _curr_distance - 30;
+    // // sb_follow.formation_position_generation(2,2,&test_apm,30 + 180);
+    // int32_t test_yaw = test_apm.get_bearing_to(test_apm_1);
+    // DBGF(" lat %ld lng %ld dist_error %f yaw %ld",test_apm.lat,test_apm.lng, 0.0f,test_yaw);
+
     Location target_loc = plane.sb_follow.target_loc; //获取目标位置
     int16_t offset_target_yaw;     //偏移yaw角
 
@@ -28,6 +47,7 @@ void Plane::sb_follow_update()
         sb_follow.target_follow_type = ((plane.channel_sb_target_type->get_radio_in() + 100) * 0.0015 );
     //获取期望横滚值
     sb_follow.curr_nav_roll_cd = plane.nav_roll_cd;
+    sb_follow.curr_armed = AP_Notify::flags.armed;
 #if DEBUG_SIM_GPS //仿真测试使用 作用：自动切换模式以及解锁
     static uint8_t debug_sim_type = 0;
     if(AP_Notify::flags.gps_fusion && AP_Notify::flags.pre_arm_check \

@@ -149,6 +149,14 @@ typedef struct PACKED {
     uint8_t form_mode;      //队形模式
     int8_t off_alt;         //修改高度差
     int8_t interval;        //队形水平间距
+
+    //控制所需数据
+    int32_t lat_form;
+    int32_t lon_form;
+    int32_t alt_form;
+    int32_t target_yaw_gps;
+    float target_distance_control_error;    //目标距离误差
+
 } msp_radar_pos_message_t;
 
 uint8_t msp_serial_checksum_buf(uint8_t checksum, const uint8_t *data, uint32_t len);

@@ -6,7 +6,7 @@
 
 #include <AP_AHRS/AP_AHRS.h>
 #include <AP_Terrain/AP_Terrain.h>
-
+#include <GCS_MAVLink/GCS.h>
 /// constructors
 Location::Location()
 {

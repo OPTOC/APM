@@ -60,6 +60,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].radar_no = pkt.radar_no;
     peers[id].state = pkt.state;
     peers[id].location = Location(pkt.lat, pkt.lon, pkt.alt, Location::AltFrame::ABSOLUTE);
+    peers[id].location_form = Location(pkt.lat_form, pkt.lon_form, pkt.alt_form, Location::AltFrame::ABSOLUTE);
     peers[id].heading = pkt.heading;
     peers[id].speed = pkt.speed;
     peers[id].lq = pkt.lq;
@@ -68,6 +69,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].time_cycle = pkt.time_cycle; //雷达数据接收间隔
     peers[id].from_mode = pkt.form_mode; //队形模式
     peers[id].lost_pack = pkt.lost_pack; //无线通讯丢包数
+    peers[id].target_distance_control_error = pkt.target_distance_control_error;//目标距离误差
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();
@@ -81,14 +83,14 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     //     sb_follow->sb_alter_from_mode(pkt.form_mode);
     // }
 
-    if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id != 0)){
+    if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id == 1 )){
         sb_follow->sb_alter_diffalt(pkt.off_alt);
         int8_t interval = pkt.interval * 0.707;
         sb_follow->temp_interval = pkt.interval;
         sb_follow->sb_alter_xyoff(interval,interval);
         sb_follow->sb_alter_from_mode(pkt.form_mode);
     }
-        
+    gcs().send_text(MAV_SEVERITY_INFO,"yaw %d %ld",sb_follow->target_gps_yaw,pkt.target_yaw_gps); 
 #endif
 #ifdef DEBUG_RADAR_DATA
 #if DEBUG_SIM_GPS
@@ -97,7 +99,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     DBGF("radar: l:%ld l:%ld a:%ld",pkt.lat,pkt.lon,pkt.alt);
 #endif
     DBGF("h:%d s:%d id:%d ti:%d",pkt.heading,peers[id].speed,pkt.radar_no,pkt.gcs_target_id);
-    DBGF("i:%d ci:%d of:%d fm:%d",pkt.sys_id,pkt.curr_id,pkt.off_alt,pkt.form_mode);
+    DBGF("i:%d ci:%d of:%d fm:%d in:%d",pkt.sys_id,pkt.curr_id,pkt.off_alt,pkt.form_mode,pkt.interval);
 #endif
 }
 

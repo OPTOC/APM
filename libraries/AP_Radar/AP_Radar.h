@@ -44,6 +44,7 @@ typedef struct radar_peer_t {
     uint8_t radar_no;
     uint8_t state;
     Location location;
+    Location location_form;
     uint16_t heading;
     uint16_t speed;
     uint8_t lq;
@@ -52,6 +53,8 @@ typedef struct radar_peer_t {
     uint8_t sys_id; //FOLLOW 获取系统ID
     uint16_t time_cycle; //雷达数据接收间隔
     uint32_t lost_pack; //无线通讯丢包数
+    
+    float target_distance_control_error;    //目标距离误差
     // int16_t target_nav_roll_cd;//目标翻滚值
     uint8_t from_mode;
 } radar_peer_t;

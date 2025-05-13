@@ -1847,8 +1847,9 @@ void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y) //雷达功能
         // }
         // gcs().send_text(MAV_SEVERITY_INFO,"speed %d %d %d",(int16_t)ap_radar->get_peer(id).speed, (int16_t)ap_radar->get_peer(id).heading, (int16_t)ap_radar->get_peer(id).lq);
         //测试使用离地高度进行测试
-        vertical_distance = -alt_yes - (float)(peer_loc.alt) * 0.0001;
-        
+        // vertical_distance = -alt_yes - (float)(peer_loc.alt) * 0.0001;
+        vertical_distance =  -alt_yes - (float)(peer_loc.alt) * 0.01;
+
         int32_t angle = wrap_360_cd(loc.get_bearing_to(peer_loc) - ahrs.yaw_sensor);
         int32_t interval = 36000 / SYMBOL(SYM_ARROW_COUNT);
         if (distance < 2.0f) {

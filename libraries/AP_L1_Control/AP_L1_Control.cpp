@@ -87,6 +87,13 @@ int32_t AP_L1_Control::nav_roll_cd(void) const
 		Multiplier 100.0f is for converting degrees to centidegrees
 		Made changes to avoid zero division as proposed by Andrew Tridgell: https://github.com/ArduPilot/ardupilot/pull/24331#discussion_r1267798397		 
 	*/
+    /*根据平衡螺旋飞行方程式计算滚动角度
+        升力在横滚平面分量平衡重力的俯仰分量
+            L * cos(ϕ) = m * g * cos(θ)   （1）  L : 升力  ϕ : 横滚角  θ : 俯仰角
+            L * sin(ϕ) = m * a            （2）  m : 重量  g : 重力加速度  a : 横向加速度
+        通过上述方程式可以得到滚动角度
+        （1）/（2）   tan(ϕ) = a / (g * cos(θ))
+    */
 	float pitchLimL1 = radians(60); // Suggestion: constraint may be modified to pitch limits if their absolute values are less than 90 degree and more than 60 degrees.
 	float pitchL1 = constrain_float(_ahrs.get_pitch(),-pitchLimL1,pitchLimL1);
     ret = degrees(atanf(_latAccDem * (1.0f/(GRAVITY_MSS * cosf(pitchL1))))) * 100.0f;
@@ -203,6 +210,8 @@ void AP_L1_Control::_prevent_indecision(float &Nu)
 }
 
 // update L1 control for waypoint navigation
+// 航点控制，导飞机沿预设航线段（由上一航点到下一航点）飞行，保持航线跟踪精度，并在通过航点时平滑切换到下一个航线段。
+// 计算得出所需的   （横向加速度）
 void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &next_WP, float dist_min)
 {
 
@@ -224,6 +233,7 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
     _last_update_waypoint_us = now;
 
     // Calculate L1 gain required for specified damping
+    //计算指定阻尼所需的L1增益
     float K_L1 = 4.0f * _L1_damping * _L1_damping;
 
     // Get current position and velocity
@@ -236,14 +246,17 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
     Vector2f _groundspeed_vector = _ahrs.groundspeed_vector();
 
     // update _target_bearing_cd
+    // 更新与目标间的方向角 NED
     _target_bearing_cd = _current_loc.get_bearing_to(next_WP);
 
     //Calculate groundspeed
+    //计算水平地速
     float groundSpeed = _groundspeed_vector.length();
 
     // check if we are moving in the direction of the front of the vehicle
+    // 判断当前飞行器的运行方向是否是朝前飞行    因为飞行器可能倒着飞行
     const bool moving_forwards = fabsf(wrap_PI(_groundspeed_vector.angle() - get_yaw())) < M_PI_2;
-
+    //判断速度过小，或者倒飞的情况下
     if (groundSpeed < 0.1f || !moving_forwards) {
         // use a small ground speed vector in the right direction,
         // allowing us to use the compass heading at zero GPS velocity
@@ -254,42 +267,54 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
     // Calculate time varying control parameters
     // Calculate the L1 length required for specified period
     // 0.3183099 = 1/1/pipi
+    //_L1_period 循环周期 可以理解为到下个点的周期
+    //_L1_dist   L1的长度距离
     _L1_dist = MAX(0.3183099f * _L1_damping * _L1_period * groundSpeed, dist_min);
 
     // Calculate the NE position of WP B relative to WP A
+    //计算俩个航点间的距离
     Vector2f AB = prev_WP.get_distance_NE(next_WP);
     float AB_length = AB.length();
 
     // Check for AB zero length and track directly to the destination
     // if too small
+    //判断俩点间的距离是否过小，如果太小则直接用但前位置去计算 对应只有一个航点的情况
     if (AB.length() < 1.0e-6f) {
         AB = _current_loc.get_distance_NE(next_WP);
-        if (AB.length() < 1.0e-6f) {
+        if (AB.length() < 1.0e-6f) { //如果仍太小，则使用三角函数计算的数据
             AB = Vector2f(cosf(get_yaw()), sinf(get_yaw()));
         }
     }
     AB.normalize();
 
     // Calculate the NE position of the aircraft relative to WP A
+    //计算上一个航点与当前位置的长度
     const Vector2f A_air = prev_WP.get_distance_NE(_current_loc);
 
     // calculate distance to target track, for reporting
+    //计算飞行器与航线的法线距离
     _crosstrack_error = A_air % AB;
 
     //Determine if the aircraft is behind a +-135 degree degree arc centred on WP A
     //and further than L1 distance from WP A. Then use WP A as the L1 reference point
     //Otherwise do normal L1 guidance
     float WP_A_dist = A_air.length();
-    float alongTrackDist = A_air * AB;
+    //计算A_air在AB上的投影长度，也就是计算现在飞行器离prev_WP的位置
+    float alongTrackDist = A_air * AB;  //A * B = |A||B|cosθ   cosθ =  (A * B) / |A||B|
+    //判断WP_A_dist > L1 前视距离 && 点位坐落于A点后方
     if (WP_A_dist > _L1_dist && alongTrackDist/MAX(WP_A_dist, 1.0f) < -0.7071f)
-    {
+    { //飞行器在A点后方，往A点
         //Calc Nu to fly To WP A
         Vector2f A_air_unit = (A_air).normalized(); // Unit vector from WP A to aircraft
+        //计算沿航向的法线速度
         xtrackVel = _groundspeed_vector % (-A_air_unit); // Velocity across line
+        //计算沿航向的切线速度
         ltrackVel = _groundspeed_vector * (-A_air_unit); // Velocity along line
-        Nu = atan2f(xtrackVel,ltrackVel);
+        //计算飞行器与A航点间的速度夹角
+        Nu = atan2f(xtrackVel,ltrackVel);   
+        //计算到A航点所需的偏航角
         _nav_bearing = atan2f(-A_air_unit.y , -A_air_unit.x); // bearing (radians) from AC to L1 point
-    } else if (alongTrackDist > AB_length + groundSpeed*3) {
+    } else if (alongTrackDist > AB_length + groundSpeed*3) { //飞行器已经超过B点 3S
         // we have passed point B by 3 seconds. Head towards B
         // Calc Nu to fly To WP B
         const Vector2f B_air = next_WP.get_distance_NE(_current_loc);
@@ -298,18 +323,21 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
         ltrackVel = _groundspeed_vector * (-B_air_unit); // Velocity along line
         Nu = atan2f(xtrackVel,ltrackVel);
         _nav_bearing = atan2f(-B_air_unit.y , -B_air_unit.x); // bearing (radians) from AC to L1 point
-    } else { //Calc Nu to fly along AB line
+    } else { //Calc Nu to fly along AB line //默认路线
 
         //Calculate Nu2 angle (angle of velocity vector relative to line connecting waypoints)
         xtrackVel = _groundspeed_vector % AB; // Velocity cross track
         ltrackVel = _groundspeed_vector * AB; // Velocity along track
+        //地速距航线夹角
         float Nu2 = atan2f(xtrackVel,ltrackVel);
         //Calculate Nu1 angle (Angle to L1 reference point)
         float sine_Nu1 = _crosstrack_error/MAX(_L1_dist, 0.1f);
         //Limit sine of Nu1 to provide a controlled track capture angle of 45 deg
+        //飞行器与航向的夹角
         sine_Nu1 = constrain_float(sine_Nu1, -0.7071f, 0.7071f);
         float Nu1 = asinf(sine_Nu1);
 
+        //积分补偿
         // compute integral error component to converge to a crosstrack of zero when traveling
         // straight but reset it when disabled or if it changes. That allows for much easier
         // tuning by having it re-converge each time it changes.
@@ -335,6 +363,7 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
 
     //Limit Nu to +-(pi/2)
     Nu = constrain_float(Nu, -1.5708f, +1.5708f);
+    //计算横向加速度 a = v * v / r
     _latAccDem = K_L1 * groundSpeed * groundSpeed / _L1_dist * sinf(Nu);
 
     // Waypoint capture status is always false during waypoint following
@@ -346,15 +375,18 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
 }
 
 // update L1 control for loitering
+// 盘旋控制 
 void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_t loiter_direction)
 {
     Location _current_loc;
 
     // scale loiter radius with square of EAS2TAS to allow us to stay
     // stable at high altitude
+    // 2. 根据气速标度（EAS→TAS），缩放盘旋半径，使高空盘旋半径更稳定
     radius = loiter_radius(fabsf(radius));
 
     // Calculate guidance gains used by PD loop (used during circle tracking)
+    // 3. 计算二阶系统环路参数：ω = 2π / T，Kx = ω²，Kv = 2·ζ·ω
     float omega = (6.2832f / _L1_period);
     float Kx = omega * omega;
     float Kv = 2.0f * _L1_damping * omega;
@@ -363,6 +395,7 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     float K_L1 = 4.0f * _L1_damping * _L1_damping;
 
     //Get current position and velocity
+     // 4. 获取当前位置，若失败则标记数据过期
     if (_ahrs.get_location(_current_loc) == false) {
         // if no GPS loc available, maintain last nav/target_bearing
         _data_is_stale = true;
@@ -382,6 +415,7 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     // Calculate time varying control parameters
     // Calculate the L1 length required for specified period
     // 0.3183099 = 1/pi
+    // 5. 计算指定周期所需的L1长度
     _L1_dist = 0.3183099f * _L1_damping * _L1_period * groundSpeed;
 
     //Calculate the NE position of the aircraft relative to WP A
@@ -403,7 +437,9 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     }
 
     //Calculate Nu to capture center_WP
+    
     float xtrackVelCap = A_air_unit % _groundspeed_vector; // Velocity across line - perpendicular to radial inbound to WP
+    //计算沿航向的切线速度
     float ltrackVelCap = - (_groundspeed_vector * A_air_unit); // Velocity along line - radial inbound to WP
     float Nu = atan2f(xtrackVelCap,ltrackVelCap);
 
@@ -413,6 +449,7 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     Nu = constrain_float(Nu, -M_PI_2, M_PI_2); //Limit Nu to +- Pi/2
 
     //Calculate lat accln demand to capture center_WP (use L1 guidance law)
+    //计算横向加速度
     float latAccDemCap = K_L1 * groundSpeed * groundSpeed / _L1_dist * sinf(Nu);
 
     //Calculate radial position and velocity errors
@@ -434,6 +471,7 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     float latAccDemCircPD = (xtrackErrCirc * Kx + xtrackVelCirc * Kv);
 
     //Calculate tangential velocity
+    //因为xtrackVelCap是速度与A点的法向量速度，所有刚好是圆的切线速度
     float velTangent = xtrackVelCap * float(loiter_direction);
 
     //Prevent PD demand from turning the wrong way by limiting the command when flying the wrong way
@@ -442,11 +480,13 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     }
 
     // Calculate centripetal acceleration demand
+    //计算圆环所需的向心加速度  V * V / R  = a
     float latAccDemCircCtr = velTangent * velTangent / MAX((0.5f * radius), (radius + xtrackErrCirc));
 
     //Sum PD control and centripetal acceleration to calculate lateral manoeuvre demand
     float latAccDemCirc = loiter_direction * (latAccDemCircPD + latAccDemCircCtr);
 
+    
     // Perform switchover between 'capture' and 'circle' modes at the
     // point where the commands cross over to achieve a seamless transfer
     // Only fly 'capture' mode if outside the circle

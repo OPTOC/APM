@@ -52,11 +52,13 @@ public:
     AP_Int8 _filt_factor;              //防止超调的滤波因子
     AP_Float  _par_pro_vel;             //快速归正参数
     //自身数据
+    
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
     const int16_t &curr_sysid; //系统ID
     const AP_FixedWing &aparm;  //获取飞控参数
     uint8_t fiy_mode;           //获取当前模式
+    bool curr_armed;            //是否解锁
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
     int32_t curr_nav_roll_cd = 0;           //飞行器的期望横滚角
@@ -72,6 +74,7 @@ public:
     PID pos_pid_control_turn{0.6, 0.000, 0.006, 0};
     //目标数据
     Location target_loc;                //目标位置
+    Location target_loc_form;                //目标偏移位置
     float target_speed;                 //目标速度
     int16_t target_compass_yaw;         //目标罗盘角度 0 ~ 360 
     int16_t target_gps_yaw;             //目标GPS角度 0 ~ 360
@@ -92,11 +95,13 @@ public:
     int16_t target_offset_distance = 50; //目标偏移距离
     int16_t target_distance_control = 30; //目标距离
     float target_x_distance,target_y_distance; //从机队形距离
-    
+    float between_distance; //与主机距离
     float pitch_input, roll_input,throttle_input, yaw_input; //遥控器输入
 
     float wander_radius;                              //GUIDED模式下，超过点的+该距离 进入游荡模式
 
+    float elrs_target_dist_error;   //新增数据，目标距离误差
+    //数据处理
     /*********************仿真数据**************************/
     start_data start_data_sim;
     
@@ -194,4 +199,4 @@ namespace AP {
 // #define DEBUG_CONTROL_AIS_DATA  //查看空速控制数据
 // #define DEBUG_TUREN_COMPENSATION_DATA  //查看转弯补偿数据
 // #define DEBUG_FORM_DATA         //查看队形数据
-#define DEBUG_RADAR_DATA        //查看雷达数据
+// #define DEBUG_RADAR_DATA        //查看雷达数据

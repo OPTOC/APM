@@ -695,6 +695,7 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         int8_t _interval;
         uint8_t from_mode;
         int8_t Open_follow;
+        int8_t armed;
         // int16_t curr_nav_roll_cd;
     } elrs_data {
         sysid : (uint8_t)(sb_follow->curr_sysid),                   //发送ID和队形模式
@@ -702,6 +703,7 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         _interval : interval,                                       //发送x偏移
         from_mode : (uint8_t)(sb_follow->_from_mode),
         Open_follow : (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0),
+        armed : (int8_t)(sb_follow->curr_armed),
         // curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd)     
     };
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
