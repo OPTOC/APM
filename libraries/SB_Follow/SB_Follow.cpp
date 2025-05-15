@@ -165,7 +165,7 @@ void SB_Follow::target_status_data_update()
         error_num_type = ALT_WAIN;
 data_error:
     ;
-#if !DEBUG_SIM_GPS
+#if !DEBUG_SIM_GPS || 1
     Log_Write_target_data(AP_HAL::micros64());
 #endif
 
@@ -237,7 +237,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     //获取距离最小值，用于衡量控制能力
     min_pos = MIN(min_pos,_curr_distance); 
     
-#if !DEBUG_SIM_GPS
+#if !DEBUG_SIM_GPS || 1
     static float curll_speed_old;
     float accel;
     uint8_t throttle;
@@ -345,15 +345,19 @@ int32_t SB_Follow::turn_compensation_control(void)
 
     //获取角度误差
     float turn_angle_roll_error = 0 + target_nav_roll_cd;
-
+    // static float turn_angle_roll_error_old = 0;
     if(abs(target_nav_roll_cd) < 300)
     {
-        turn_angle_roll_error = 0 + wrap_180(target_bearing_yaw) * 100;
+        // turn_angle_roll_error = 0 + wrap_180(target_bearing_yaw) * 100;
+        turn_angle_roll_error = 0 + sinf(radians(target_bearing_yaw)) * 100 * 30;
     }
+    //yaw边界处理
+    
+    // turn_angle_roll_error_old = turn_angle_roll_error;
 
     static float turn_angle_roll_error_filt = 0;
 
-    turn_angle_roll_error_filt = lowPassFilter(turn_angle_roll_error,turn_angle_roll_error_filt,1);
+    turn_angle_roll_error_filt = lowPassFilter(turn_angle_roll_error,turn_angle_roll_error_filt,0.1);
 
     trun_angle_roll = pos_pid_control_turn.get_pid(turn_angle_roll_error_filt,1);
 #ifdef DEBUG_TUREN_COMPENSATION_DATA

@@ -5,7 +5,7 @@
 
 #include <AP_Logger/AP_Logger.h>
 
-#if !DEBUG_SIM_GPS 
+#if !DEBUG_SIM_GPS || 1
 //
 void SB_Follow::Log_Write_control(uint64_t time_u, uint16_t dt, float exp_pos,float pos_error,float exp_spd,float spd_error,float accel,uint8_t throttle)
 {
@@ -36,6 +36,7 @@ void SB_Follow::Log_Write_target_data(uint64_t time_u)
         target_speed                :   target_speed,
         target_compass_yaw          :   target_compass_yaw,
         target_gps_yaw              :   target_gps_yaw,
+        target_bearing_yaw          :   target_bearing_yaw,
         Distance_from_target        :   Distance_from_target,
         error_num_type              :   error_num_type,
     };
