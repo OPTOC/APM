@@ -90,7 +90,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
         sb_follow->sb_alter_xyoff(interval,interval);
         sb_follow->sb_alter_from_mode(pkt.form_mode);
     }
-    gcs().send_text(MAV_SEVERITY_INFO,"yaw %d %ld",sb_follow->target_gps_yaw,pkt.target_yaw_gps); 
+    // gcs().send_text(MAV_SEVERITY_INFO,"yaw %d %ld",sb_follow->target_gps_yaw,pkt.target_yaw_gps); 
 #endif
 #ifdef DEBUG_RADAR_DATA
 #if DEBUG_SIM_GPS

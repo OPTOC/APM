@@ -348,7 +348,7 @@ int32_t SB_Follow::turn_compensation_control(void)
 
     if(abs(target_nav_roll_cd) < 300)
     {
-        turn_angle_roll_error = 0 + wrap_180(target_bearing_yaw) * 100;
+        turn_angle_roll_error = 0 + wrap_180(target_bearing_yaw) * 100 * 0.5;
     }
 
     static float turn_angle_roll_error_filt = 0;

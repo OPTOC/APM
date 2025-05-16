@@ -66,8 +66,8 @@ public:
     float distance_diff;     //与主机的间距
     int8_t temp_interval;   //间距缓存
     //地速控制
-    PID speed_pid_control{6.1, 0.13, 0.005, 30};
-    PID pos_pid_control{0.4, 0.01, 0.008, 15};
+    PID speed_pid_control{3.6, 0.05, 0.005, 30};
+    PID pos_pid_control{0.5, 0.01, 0.005, 10};
     //空速控制
     PID pos_pid_control_ais{3.1, 1.5, 0.03, 500};
     //转弯补偿控制
