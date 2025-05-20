@@ -74,6 +74,7 @@ void SB_Follow::target_status_data_update()
 
 #if DEBUG_SIM_GPS
     target_loc = start_data_sim.target_loc;
+    target_loc_original = start_data_sim.target_loc;
     target_speed = start_data_sim.target_speed * 0.01; //       m/s
     target_compass_yaw = start_data_sim.target_yaw;  //  0 ~ 360 °
 #else
@@ -92,10 +93,13 @@ void SB_Follow::target_status_data_update()
     if (ap_radar->get_peer_healthy(id)){
 
         target_loc          = ap_radar->get_peer(id).location;
+        target_loc_original = ap_radar->get_peer(id).location;
         // target_loc.alt      = target_loc.alt * 0.01; //单位转换为cm
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
         
+        target_nav_roll_cd = ap_radar->get_peer(id).target_nav_roll_cd;
+
         formation_mode  = ap_radar->get_peer(id).from_mode;
         target_sysid    = ap_radar->get_peer(id).sys_id;
         radar_time_cycle = ap_radar->get_peer(id).time_cycle;

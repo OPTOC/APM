@@ -63,6 +63,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].location_form = Location(pkt.lat_form, pkt.lon_form, pkt.alt_form, Location::AltFrame::ABSOLUTE);
     peers[id].heading = pkt.heading;
     peers[id].speed = pkt.speed;
+    peers[id].target_nav_roll_cd = pkt.target_nav_roll_cd;
     peers[id].lq = pkt.lq;
     peers[id].last_update = AP_HAL::millis();
     peers[id].sys_id = pkt.sys_id;    //系统ID
@@ -85,7 +86,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
 
     if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id == 1 )){
         sb_follow->sb_alter_diffalt(pkt.off_alt);
-        int8_t interval = pkt.interval * 0.707;
+        int8_t interval = rint(pkt.interval * 0.707);
         sb_follow->temp_interval = pkt.interval;
         sb_follow->sb_alter_xyoff(interval,interval);
         sb_follow->sb_alter_from_mode(pkt.form_mode);

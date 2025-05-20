@@ -138,6 +138,7 @@ typedef struct PACKED {
     int32_t alt;      // cm
     uint16_t heading; // deg
     uint16_t speed;   // cm/s
+    int16_t target_nav_roll_cd;
     uint8_t lq;       // lq
 
     uint8_t sys_id;         //目标ID

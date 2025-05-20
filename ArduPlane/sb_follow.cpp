@@ -34,7 +34,7 @@ void Plane::sb_follow_update()
     // int32_t test_yaw = test_apm.get_bearing_to(test_apm_1);
     // DBGF(" lat %ld lng %ld dist_error %f yaw %ld",test_apm.lat,test_apm.lng, 0.0f,test_yaw);
 
-    Location target_loc = plane.sb_follow.target_loc; //获取目标位置
+    Location target_loc = plane.sb_follow.target_loc_original; //获取原始目标位置
     int16_t offset_target_yaw;     //偏移yaw角
 
     if(plane.channel_throttle != nullptr)

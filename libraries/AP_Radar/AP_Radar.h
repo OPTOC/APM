@@ -47,6 +47,7 @@ typedef struct radar_peer_t {
     Location location_form;
     uint16_t heading;
     uint16_t speed;
+    int16_t target_nav_roll_cd;
     uint8_t lq;
     uint32_t last_update;
     

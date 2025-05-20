@@ -74,6 +74,7 @@ public:
     PID pos_pid_control_turn{0.6, 0.000, 0.006, 0};
     //目标数据
     Location target_loc;                //目标位置
+    Location target_loc_original;                //原始目标位置
     Location target_loc_form;                //目标偏移位置
     float target_speed;                 //目标速度
     int16_t target_compass_yaw;         //目标罗盘角度 0 ~ 360 
