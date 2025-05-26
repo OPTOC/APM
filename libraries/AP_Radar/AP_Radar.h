@@ -55,7 +55,12 @@ typedef struct radar_peer_t {
     uint16_t time_cycle; //雷达数据接收间隔
     uint32_t lost_pack; //无线通讯丢包数
     
+    int32_t target_gps_yaw;                 //目标基于GPS的航向
+    int32_t curr_gps_yaw;                   //自身gps角度
     float target_distance_control_error;    //目标距离误差
+    int32_t target_sight_yaw;               //目标基于视线的航向
+    int32_t target_bearing_yaw;             //目标前置角
+    int32_t target_clip_yaw;                //目标夹角
     // int16_t target_nav_roll_cd;//目标翻滚值
     uint8_t from_mode;
 } radar_peer_t;

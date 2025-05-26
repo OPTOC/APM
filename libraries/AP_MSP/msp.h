@@ -155,9 +155,12 @@ typedef struct PACKED {
     int32_t lat_form;
     int32_t lon_form;
     int32_t alt_form;
-    int32_t target_yaw_gps;
+    int32_t target_gps_yaw;                 //目标基于GPS的航向
+    int32_t curr_gps_yaw;                   //自身gps角度
     float target_distance_control_error;    //目标距离误差
-
+    int32_t target_sight_yaw;               //目标基于视线的航向
+    int32_t target_bearing_yaw;             //目标前置角
+    int32_t target_clip_yaw;                //目标夹角
 } msp_radar_pos_message_t;
 
 uint8_t msp_serial_checksum_buf(uint8_t checksum, const uint8_t *data, uint32_t len);
