@@ -52,13 +52,13 @@ public:
     AP_Int8 _filt_factor;              //防止超调的滤波因子
     AP_Float  _par_pro_vel;             //快速归正参数
     //自身数据
-    
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
     const int16_t &curr_sysid; //系统ID
     const AP_FixedWing &aparm;  //获取飞控参数
     uint8_t fiy_mode;           //获取当前模式
     bool curr_armed;            //是否解锁
+    int16_t rtl_alt;            //RTL高度 
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
     int32_t curr_nav_roll_cd = 0;           //飞行器的期望横滚角

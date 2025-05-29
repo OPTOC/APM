@@ -126,25 +126,6 @@ void SB_Follow::target_status_data_update()
     target_compass_yaw_diff = target_compass_yaw - target_compass_yaw_lat;
     target_compass_yaw_lat = target_compass_yaw;
     
-
-    // static Location curr_loc_old;
-    // static uint8_t curr_gps_yaw_count, curr_gps_yaw_flag = 0;
-
-    // if(curr_gps_yaw_count % 2 == 0 || curr_gps_yaw_flag == 1)
-    // {
-    //     if(curr_loc_old.lat == curr_loc.lat && curr_loc_old.lng == curr_loc.lng)
-    //     {
-    //         curr_gps_yaw_flag = 1;
-    //     }
-    //     else
-    //     {
-    //         curr_gps_yaw_flag = 0;
-    //         curr_gps_yaw = curr_loc_old.get_bearing_to(curr_loc);
-    //         curr_loc_old = curr_loc;
-    //     }   
-    // }
-    // curr_gps_yaw_count++;
-    
     //手控控制处理
     if(follow_mode == 3)
         formation_mode = 4;
