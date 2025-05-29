@@ -63,6 +63,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].location_form = Location(pkt.lat_form, pkt.lon_form, pkt.alt_form, Location::AltFrame::ABSOLUTE);
     peers[id].heading = pkt.heading;
     peers[id].speed = pkt.speed;
+    peers[id].target_nav_roll_cd = pkt.target_nav_roll_cd;
     peers[id].lq = pkt.lq;
     peers[id].last_update = AP_HAL::millis();
     peers[id].sys_id = pkt.sys_id;    //系统ID
@@ -70,27 +71,26 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].from_mode = pkt.form_mode; //队形模式
     peers[id].lost_pack = pkt.lost_pack; //无线通讯丢包数
     peers[id].target_distance_control_error = pkt.target_distance_control_error;//目标距离误差
+    peers[id].target_gps_yaw = pkt.target_gps_yaw;//目标基于GPS的航向
+    peers[id].curr_gps_yaw = pkt.curr_gps_yaw;//目标基于GPS的航向
+    peers[id].target_sight_yaw = pkt.target_sight_yaw;//目标基于视线的航向
+    peers[id].target_bearing_yaw = pkt.target_bearing_yaw;//目标前置角
+    peers[id].target_clip_yaw = pkt.target_clip_yaw;//目标夹角
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();
 
     //FOLLOW 修改系统ID  和 相离高度差
     sb_follow->sb_alter_sysid(pkt.curr_id);
-    // if(pkt.gcs_target_id != 0){
-    //     sb_follow->sb_alter_diffalt(pkt.off_alt);
-    //     int8_t interval = pkt.interval * 0.707;
-    //     sb_follow->sb_alter_xyoff(interval,interval);
-    //     sb_follow->sb_alter_from_mode(pkt.form_mode);
-    // }
 
     if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id == 1 )){
         sb_follow->sb_alter_diffalt(pkt.off_alt);
-        int8_t interval = pkt.interval * 0.707;
+        int8_t interval = rint(pkt.interval * 0.707);
         sb_follow->temp_interval = pkt.interval;
         sb_follow->sb_alter_xyoff(interval,interval);
         sb_follow->sb_alter_from_mode(pkt.form_mode);
     }
-    gcs().send_text(MAV_SEVERITY_INFO,"yaw %d %ld",sb_follow->target_gps_yaw,pkt.target_yaw_gps); 
+    // gcs().send_text(MAV_SEVERITY_INFO,"yaw %d %ld",sb_follow->target_gps_yaw,pkt.target_gps_yaw); 
 #endif
 #ifdef DEBUG_RADAR_DATA
 #if DEBUG_SIM_GPS

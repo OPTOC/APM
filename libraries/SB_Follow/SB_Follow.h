@@ -52,16 +52,17 @@ public:
     AP_Int8 _filt_factor;              //防止超调的滤波因子
     AP_Float  _par_pro_vel;             //快速归正参数
     //自身数据
-    
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
     const int16_t &curr_sysid; //系统ID
     const AP_FixedWing &aparm;  //获取飞控参数
     uint8_t fiy_mode;           //获取当前模式
     bool curr_armed;            //是否解锁
+    int16_t rtl_alt;            //RTL高度 
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
     int32_t curr_nav_roll_cd = 0;           //飞行器的期望横滚角
+    int16_t curr_gps_yaw;       //飞行器的GPS偏航角
     //控制参数保存
     float distance_diff;     //与主机的间距
     int8_t temp_interval;   //间距缓存
@@ -73,15 +74,16 @@ public:
     //转弯补偿控制
     PID pos_pid_control_turn{0.6, 0.000, 0.006, 0};
     //目标数据
-    Location target_loc;                //目标位置
-    Location target_loc_form;                //目标偏移位置
-    float target_speed;                 //目标速度
-    int16_t target_compass_yaw;         //目标罗盘角度 0 ~ 360 
-    int16_t target_gps_yaw;             //目标GPS角度 0 ~ 360
-    int16_t target_compass_yaw_diff;    //目标罗盘角度差 -360 ~ 360
+    Location target_loc;                    //目标位置
+    Location target_loc_original;           //原始目标位置
+    Location target_loc_form;               //目标偏移位置
+    float target_speed;                     //目标速度
+    int16_t target_compass_yaw;             //目标罗盘角度 0 ~ 360 
+    int16_t target_gps_yaw;                 //目标GPS角度 0 ~ 360
+    int16_t target_compass_yaw_diff;        //目标罗盘角度差 -360 ~ 360
     int32_t target_nav_roll_cd = 0;         //目标飞行器的期望横滚角
-    uint8_t target_sysid;           //目标系统ID
-    uint8_t formation_mode;         //阵型模式
+    uint8_t target_sysid;                   //目标系统ID
+    uint8_t formation_mode;                 //阵型模式
 
     //结合数据
     float Distance_from_target; //与目标的距离
@@ -94,6 +96,7 @@ public:
     uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
     int16_t target_offset_distance = 60; //目标偏移距离
     int16_t target_distance_control = 30; //目标距离
+    int32_t trun_angle_roll; //转弯补偿
     float target_x_distance,target_y_distance; //从机队形距离
     float between_distance; //与主机距离
     float pitch_input, roll_input,throttle_input, yaw_input; //遥控器输入
@@ -177,8 +180,9 @@ public:
     void put_error_num(void);
     /****************************日志*********************************/
     void Wrire_SB(void);
-    void Log_Write_control(uint64_t time_u, uint16_t dt, float exp_pos,float pos_error,float exp_spd,float spd_error,float accel,uint8_t throttle);
+    void Log_Write_control(uint64_t time_u, uint16_t dt, float exp_pos,float pos_error,float exp_spd,float spd_error,float speed_out,float accel,uint8_t throttle);
     void Log_Write_target_data(uint64_t time_u);
+    void Log_Write_PID_data(uint64_t time_u);
 };
 
 namespace AP {

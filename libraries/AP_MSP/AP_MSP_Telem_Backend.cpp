@@ -691,20 +691,22 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
     int8_t interval = sb_follow->temp_interval;
     const struct PACKED {
         uint8_t sysid;
-        int8_t _off_alt;
-        int8_t _interval;
+        int8_t off_alt;
+        int8_t interval;
         uint8_t from_mode;
+        uint8_t filt_factor;
         int8_t Open_follow;
         int8_t armed;
-        // int16_t curr_nav_roll_cd;
+        int16_t curr_nav_roll_cd;
     } elrs_data {
         sysid : (uint8_t)(sb_follow->curr_sysid),                   //发送ID和队形模式
-        _off_alt : (int8_t)(sb_follow->_alt_diff),                  //发送高度差
-        _interval : interval,                                       //发送x偏移
+        off_alt : (int8_t)(sb_follow->_alt_diff),                  //发送高度差
+        interval : interval,                                       //发送x偏移
         from_mode : (uint8_t)(sb_follow->_from_mode),
+        filt_factor : (uint8_t)(sb_follow->_filt_factor),
         Open_follow : (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0),
         armed : (int8_t)(sb_follow->curr_armed),
-        // curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd)     
+        curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd)     
     };
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
 #endif

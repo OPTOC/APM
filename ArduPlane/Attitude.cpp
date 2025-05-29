@@ -610,8 +610,8 @@ void Plane::calc_nav_roll()
 {
     //FOLLOW 添加拐弯补偿
     int32_t commanded_roll = 0;
-    if(sb_follow.fiy_mode == Mode::Number::GUIDED && abs(sb_follow.Distance_from_target) < 100)
-        commanded_roll = nav_controller->nav_roll_cd() + constrain_int32(sb_follow.turn_compensation_control(), -2500 , 2500) * sb_follow._par_pro_vel;
+    if(sb_follow.fiy_mode == Mode::Number::GUIDED && abs(sb_follow.distance_diff) < 100)
+        commanded_roll = nav_controller->nav_roll_cd() + sb_follow.turn_compensation_control() * sb_follow._par_pro_vel;
     else
         commanded_roll = nav_controller->nav_roll_cd();
     nav_roll_cd = constrain_int32(commanded_roll, -roll_limit_cd, roll_limit_cd);
