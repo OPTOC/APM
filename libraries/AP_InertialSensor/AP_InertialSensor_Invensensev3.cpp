@@ -434,6 +434,11 @@ bool AP_InertialSensor_Invensensev3::accumulate_samples(const FIFOData *data, ui
 
         const float temp = d.temperature * temp_sensitivity + temp_zero;
 
+        //保存原始数据
+        acc_original = accel;
+        gyro_original = gyro;
+
+        Write_IMUO(acc_original,gyro_original);
         // these four calls are about 40us
         _rotate_and_correct_accel(accel_instance, accel);
         _rotate_and_correct_gyro(gyro_instance, gyro);

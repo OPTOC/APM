@@ -8,7 +8,8 @@
     LOG_IMU_MSG, \
     LOG_ISBH_MSG, \
     LOG_ISBD_MSG, \
-    LOG_VIBE_MSG
+    LOG_VIBE_MSG, \
+    LOG_IMU_OR
 
 // @LoggerMessage: ACC
 // @Description: IMU accelerometer data
@@ -71,6 +72,13 @@ struct PACKED log_IMU {
     uint16_t gyro_rate, accel_rate;
 };
 
+struct PACKED log_IMU_OR {
+    LOG_PACKET_HEADER;
+    uint64_t time_us;
+    float accel_x, accel_y, accel_z;
+    float gyro_x, gyro_y, gyro_z;
+};
+
 struct PACKED log_ISBH {
     LOG_PACKET_HEADER;
     uint64_t time_us;
@@ -123,4 +131,6 @@ struct PACKED log_Vibe {
     { LOG_ISBH_MSG, sizeof(log_ISBH), \
       "ISBH", "QHBBHHQf", "TimeUS,N,type,instance,mul,smp_cnt,SampleUS,smp_rate", "s-----sz", "F-----F-" },  \
     { LOG_ISBD_MSG, sizeof(log_ISBD), \
-      "ISBD", "QHHaaa", "TimeUS,N,seqno,x,y,z", "s--ooo", "F--???" },
+      "ISBD", "QHHaaa", "TimeUS,N,seqno,x,y,z", "s--ooo", "F--???" }, \
+    { LOG_IMU_OR,sizeof(log_IMU_OR), \
+      "IMUO","Qffffff","TimeUS,AccX,AccY,AccZ,GyrX,GyrY,GyrZ","soooEEE","F------", true},

@@ -39,6 +39,7 @@ class AP_Logger;
 class AP_InertialSensor_Backend
 {
 public:
+    Vector3F acc_original, gyro_original;
     AP_InertialSensor_Backend(AP_InertialSensor &imu);
     AP_InertialSensor_Backend(const AP_InertialSensor_Backend &that) = delete;
 
@@ -319,7 +320,7 @@ protected:
     // note that each backend is also expected to have a static detect()
     // function which instantiates an instance of the backend sensor
     // driver if the sensor is available
-
+    void Write_IMUO(const Vector3f &accel,const Vector3f &gyro) const __RAMFUNC__;
 private:
 
     bool should_log_imu_raw() const ;
@@ -328,7 +329,7 @@ private:
 
     // logging
     void Write_ACC(const uint8_t instance, const uint64_t sample_us, const Vector3f &accel) const __RAMFUNC__; // Write ACC data packet: raw accel data
-
+    
 protected:
     void Write_GYR(const uint8_t instance, const uint64_t sample_us, const Vector3f &gyro, bool use_sample_timestamp=false) const __RAMFUNC__;  // Write GYR data packet: raw gyro data
 
