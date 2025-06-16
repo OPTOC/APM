@@ -6,6 +6,7 @@
 #include <AP_HAL/AP_HAL.h>
 #include <GCS_MAVLink/GCS.h>
 #include <AP_Common/AP_Common.h>
+#include <AP_Compass/AP_Compass.h>
 #include <AP_Param/AP_Param.h>
 #include <AP_Vehicle/AP_FixedWing.h>
 #include <AP_Math/AP_Math.h>
@@ -16,6 +17,8 @@
 #include <AP_Scheduler/AP_Scheduler.h>
 #include <AP_Radar/AP_Radar.h>
 #include <SRV_Channel/SRV_Channel.h>
+
+#include "ekf.h"
 //是否开启该类
 #define SB_FOLLOW_ENABLED 1
 
@@ -149,20 +152,8 @@ public:
     void target_status_data_update();
     //控制数据更新 没有空速计
     uint8_t control_data_ground_update(float* speed_out, float dt);
-    //控制数据更新 有空速计
-    uint8_t control_data_airspeed_update(float* speed_out, float dt);
     //转弯补偿控制
     int32_t turn_compensation_control(void);
-    //队形生成
-    uint8_t formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw);
-    //线性队形
-    void line_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float interval_distance);
-    //三角形
-    void triangle_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
-    //漏斗形
-    void funnel_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
-    //手动控制
-    void manual_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
     /****************************功能新函数*********************************/
     //低通滤波器
     float lowPassFilter(float input, float lastValue, float alpha);
@@ -178,11 +169,16 @@ public:
     int8_t get_turn_direction(void);
     //错误码打印
     void put_error_num(void);
+    //
+    EKF_t ekf;
+    YawKF_t yawkf;
+    void ekf_new_updata(void);
     /****************************日志*********************************/
     void Wrire_SB(void);
     void Log_Write_control(uint64_t time_u, uint16_t dt, float exp_pos,float pos_error,float exp_spd,float spd_error,float speed_out,float accel,uint8_t throttle);
     void Log_Write_target_data(uint64_t time_u);
     void Log_Write_PID_data(uint64_t time_u);
+    void Log_Write_EKF_data(uint64_t time_u,float pitch, float roll, float yaw);
 };
 
 namespace AP {
@@ -204,3 +200,6 @@ namespace AP {
 // #define DEBUG_TUREN_COMPENSATION_DATA  //查看转弯补偿数据
 // #define DEBUG_FORM_DATA         //查看队形数据
 // #define DEBUG_RADAR_DATA        //查看雷达数据
+
+
+

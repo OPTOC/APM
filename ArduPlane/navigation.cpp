@@ -266,15 +266,6 @@ void Plane::calc_airspeed_errors()
     if (control_mode->allows_throttle_nudging() && airspeed_nudge_cm > 0) {
         target_airspeed_cm += airspeed_nudge_cm;
     }
-
-    //FOLLOW 空速控制
-    float speed_off = 0;
-    if(sb_follow.fiy_mode == Mode::Number::GUIDED && plane.sb_follow.control_data_airspeed_update(&speed_off,0) == SB_Follow::SB_FOLLOW_OK && sb_follow.error_num_type < 30){
-        
-        target_airspeed_cm = (sb_follow.target_speed) * 100 + (int32_t)(speed_off) ;
-        // gcs().send_text(MAV_SEVERITY_INFO,"AIRSPEED %f %f %f",(float)target_airspeed_cm * 0.01,sb_follow.target_speed,speed_off);
-        // gcs().send_text(MAV_SEVERITY_INFO,"%f %f",sb_follow.target_speed,(float)target_airspeed_cm * 0.01);
-    }
     
     // Apply airspeed limit
     target_airspeed_cm = constrain_int32(target_airspeed_cm, aparm.airspeed_min*100, aparm.airspeed_max*100);
@@ -283,6 +274,7 @@ void Plane::calc_airspeed_errors()
     // account of the landing speed
     airspeed_error = TECS_controller.get_target_airspeed() - airspeed_measured;
 }
+
 
 void Plane::calc_gndspeed_undershoot()
 {

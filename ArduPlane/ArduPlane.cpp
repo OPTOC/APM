@@ -91,6 +91,7 @@ const AP_Scheduler::Task Plane::scheduler_tasks[] = {
 #endif
 #if SB_FOLLOW_ENABLED
     SCHED_TASK_CLASS(SB_Follow,         &plane.sb_follow,       target_status_data_update,     20, 100,  87),
+    SCHED_TASK_CLASS(SB_Follow,         &plane.sb_follow,       ekf_new_updata,     20, 100,  87),
     SCHED_TASK_CLASS(SB_OSD,            &plane.sb_osd,          target_status_data_update,     20, 100,  87),
     SCHED_TASK(sb_follow_update,      50,     75,  88),
 #endif

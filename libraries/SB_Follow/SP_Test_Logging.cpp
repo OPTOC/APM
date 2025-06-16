@@ -64,6 +64,19 @@ void SB_Follow::Log_Write_PID_data(uint64_t time_u)
     };
     AP::logger().WriteBlock(&pkt, sizeof(pkt));
 }
+void SB_Follow::Log_Write_EKF_data(uint64_t time_u,float pitch, float roll, float yaw)
+{
+
+    log_sb_ekf_data pkt = {
+        LOG_PACKET_HEADER_INIT(LOG_SB_EKF_DATA),
+        time_us                     :   time_u,
+        pitch                       :   pitch,
+        roll                        :   roll,
+        yaw                         :   yaw,
+
+    };
+    AP::logger().WriteBlock(&pkt, sizeof(pkt));
+}
 
 void SB_Follow::Wrire_SB()
 {
