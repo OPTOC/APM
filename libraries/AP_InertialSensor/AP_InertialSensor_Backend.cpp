@@ -503,8 +503,7 @@ void AP_InertialSensor_Backend::_publish_accel(uint8_t instance, const Vector3f 
         // remove rotation. Note that we don't need to remove offsets or scale factor as those
         // are not applied when calibrating
         cal_sample.rotate_inverse(_imu._board_orientation);
-
-        _imu._accel_calibrator[instance].new_sample(cal_sample, _imu._delta_velocity_dt[instance]);
+        _imu._accel_calibrator[instance].new_sample(cal_sample, _imu._delta_velocity_dt[instance],&calibrator_flag);
     }
 }
 
