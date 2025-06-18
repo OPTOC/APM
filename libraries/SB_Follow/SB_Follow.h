@@ -120,12 +120,13 @@ public:
     {
         SB_FOLLOW_OK    = 0,  //无异常
         CURR_IS_HOST    = 1,  //是主机
+        
         LOC_ERROR       = 31, //定位异常
         TARGET_LOC_ERROR = 32,      //目标定位获取错误
         CONTROL_ERROR = 33,         //控制错误
         FORMATION_ERROR = 34,       //队形错误
         FILTER_ERROR    = 35,       //滤波错误
-
+        ELRS_ERROR      = 36,  //ELRS错误
         ALT_WAIN = 11,         //高度异常
 
         CLOSE_FUNCTION = 100, //关闭该功能

@@ -63,6 +63,7 @@ typedef struct radar_peer_t {
     int32_t target_clip_yaw;                //目标夹角
     // int16_t target_nav_roll_cd;//目标翻滚值
     uint8_t from_mode;
+    uint8_t error_num_type;               //错误码
 } radar_peer_t;
 
 class Radar_backend;

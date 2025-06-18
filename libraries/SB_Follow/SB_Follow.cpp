@@ -57,21 +57,8 @@ void SB_Follow::target_status_data_update()
     AP_Radar *ap_radar = AP_Radar::get_singleton();
 #endif
     // int8_t error_num;
-    //如果该机是领航机
-    if(curr_sysid == 1){
-        error_num_type = CURR_IS_HOST;
-        return;
-    }
         
-
     error_num_type = 0;
-
-    if(!ahrs.get_location(curr_loc))         //获取但前位置
-    {
-        error_num_type = LOC_ERROR;
-        goto data_error;
-    }
-    curr_home_loc = ahrs.get_home();        //获取当前home位置
 
 #if DEBUG_SIM_GPS
     target_loc = start_data_sim.target_loc;
@@ -114,15 +101,24 @@ void SB_Follow::target_status_data_update()
         target_gps_yaw = ap_radar->get_peer(id).target_gps_yaw * 0.01;
         curr_gps_yaw = ap_radar->get_peer(id).curr_gps_yaw * 0.01;
         target_bearing_yaw = ap_radar->get_peer(id).target_bearing_yaw * 0.01;
+
+        error_num_type = ap_radar->get_peer(id).error_num_type;
         time_cycle = AP_HAL::millis();
     }else{
-        error_num_type  =  TARGET_LOC_ERROR;
+        error_num_type  =  ELRS_ERROR;
         goto data_error;
     }
 #ifdef DEBUG_TARGET_DATA
     DBGF("radar_t: id:%d",id);
 #endif
 #endif
+
+    if(!ahrs.get_location(curr_loc))         //获取但前位置
+    {
+        goto data_error;
+    }
+    curr_home_loc = ahrs.get_home();        //获取当前home位置
+
     //获取与目标间的距离
     Distance_from_target = curr_loc.get_distance(target_loc);
     //手控控制处理
@@ -133,9 +129,7 @@ void SB_Follow::target_status_data_update()
     wander_radius = target_offset_distance * 2 + 50;
     //获取主机偏离角
     target_turn_yaw = wrap_360_cd(target_gps_yaw - ahrs.yaw_sensor);
-    //高度过低
-    if((target_loc.alt + _alt_diff * 100) <  _min_alt * 100 && error_num_type <= 30)
-        error_num_type = ALT_WAIN;
+    
 data_error:
     ;
 #if !DEBUG_SIM_GPS
@@ -338,6 +332,9 @@ void SB_Follow::put_error_num(void)
         break;
     case FILTER_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"FILTER_ERROR");
+        break;
+    case ELRS_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"ELRS_ERROR");
         break;
     /****************警告********************/
     case ALT_WAIN:

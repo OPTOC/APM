@@ -76,6 +76,7 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].target_sight_yaw = pkt.target_sight_yaw;//目标基于视线的航向
     peers[id].target_bearing_yaw = pkt.target_bearing_yaw;//目标前置角
     peers[id].target_clip_yaw = pkt.target_clip_yaw;//目标夹角
+    peers[id].error_num_type = pkt.error_num_type;  //错误码
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();
