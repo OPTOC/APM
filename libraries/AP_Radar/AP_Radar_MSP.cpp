@@ -82,8 +82,9 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
 
     //FOLLOW 修改系统ID  和 相离高度差
     sb_follow->sb_alter_sysid(pkt.curr_id);
-
-    if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id == 1 )){
+    static uint8_t amend = 0;
+    if((pkt.sys_id == 1 && amend == 0)|| (pkt.gcs_target_id == 1)){
+        amend = 1;
         sb_follow->sb_alter_diffalt(pkt.off_alt);
         int8_t interval = rint(pkt.interval * 0.707);
         sb_follow->temp_interval = pkt.interval;
