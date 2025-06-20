@@ -42,7 +42,7 @@ public:
 
     uint8_t calibrator_flag ;
 
-    Vector3F acc_original, gyro_original;
+    Vector3f acc_original, gyro_original;
     AP_InertialSensor_Backend(AP_InertialSensor &imu);
     AP_InertialSensor_Backend(const AP_InertialSensor_Backend &that) = delete;
 

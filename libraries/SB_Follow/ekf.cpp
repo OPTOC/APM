@@ -138,7 +138,20 @@ void ekf_predict(EKF_t &ekf, const float *gyro, float dt) {
         ekf.x[i] += dq[i];
     }
     quat_normalize(ekf.x);
-
+    //状态转移函数矩阵
+    /*
+    A = [   0,      -1/2*wxq1,  -1/2*wxq2,  -1/2*wxq3,  0,  0,  0;
+          1/2*wxq1,     0,      1/2*wzq3,   -1/2*wzq2,  0,  0,  0;
+          1/2*wxq2, -1/2*wzq3,      0,      1/2*wxq1,   0,  0,  0;
+          1/2*wxq3, 1/2*wzq2,   -1/2*wxq1,      0,      0,  0,  0;
+            0,          0,          0,          0,      0,  0,  0;
+            0,          0,          0,          0,      0,  0,  0;
+            0,          0,          0,          0,      0,  0,  0;  ]  
+    */
+   //雅可比矩阵
+   /*
+   
+   */
     // 3. 构造雅可比 F = I + dt * ∂f/∂x
     float F[NX*NX] = {0};
     // I
@@ -149,8 +162,10 @@ void ekf_predict(EKF_t &ekf, const float *gyro, float dt) {
             F[i*NX + j] += 0.5 * Ω[i*4 + j] * dt;
         }
     }
-    // bias 部分假设随机游走，无额外雅可比
-
+    // bias 部分
+    for (int i = 0; i < 3; i++) {
+        
+    }
     // 4. P = F*P*Fᵀ + Q
     float tmp1[NX*NX], Ft[NX*NX];
     mat_mul(NX, NX, NX, F, &ekf.P[0][0], tmp1);

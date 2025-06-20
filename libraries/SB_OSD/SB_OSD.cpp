@@ -151,7 +151,7 @@ void SB_OSD::target_status_data_update()
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
     }else{
-        error_num_type  =  TARGET_LOC_ERROR;
+        error_num_type  =  TARGET_ELRS_ERROR;
         return;
     }
 
@@ -160,7 +160,7 @@ void SB_OSD::target_status_data_update()
     if(target_loc.lat == target_loc_old[1].lat && target_loc.lng == target_loc_old[1].lng) {
         target_loc_error_count++;
         if(target_loc_error_count > 10){
-            error_num_type = TARGET_LOC_ERROR;
+            error_num_type = TARGET_ELRS_ERROR;
         }  
     }  else {
         target_gps_yaw = target_loc_old[1].get_bearing_to(target_loc) * 0.01;

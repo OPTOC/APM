@@ -64,6 +64,10 @@ typedef struct radar_peer_t {
     // int16_t target_nav_roll_cd;//目标翻滚值
     uint8_t from_mode;
     uint8_t error_num_type;               //错误码
+
+
+    //APM自定义
+    uint32_t ELRS_data_update; //数据更新时间
 } radar_peer_t;
 
 class Radar_backend;
@@ -120,7 +124,7 @@ public:
 
     // returns the next peer with healthy data
     uint8_t get_next_healthy_peer(uint8_t current_id);
-
+    
     // parameter var info table
     static const struct AP_Param::GroupInfo var_info[];
 

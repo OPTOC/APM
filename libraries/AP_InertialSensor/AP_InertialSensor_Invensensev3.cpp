@@ -429,7 +429,7 @@ bool AP_InertialSensor_Invensensev3::accumulate_samples(const FIFOData *data, ui
         //保存原始数据
         acc_original = accel;
         gyro_original = gyro;
-        if(calibrator_flag == 1)
+        if(1)
         {
             calibrator_flag = 0;
             Write_IMUO(acc_original,gyro_original);

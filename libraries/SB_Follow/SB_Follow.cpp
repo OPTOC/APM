@@ -68,17 +68,17 @@ void SB_Follow::target_status_data_update()
 #else
     
 
-    static uint8_t id = 0;
-    static uint32_t last_peer_change = 0,time_cycle = 0;
-
-    //定时获取ID
-    if (AP_HAL::millis() - last_peer_change > 2000) {
-        id = ap_radar->get_next_healthy_peer(id);
-        last_peer_change = AP_HAL::millis();
-    }
+    static uint8_t id = 1;
+    // static uint32_t last_peer_change = 0,time_cycle = 0;
+    static uint32_t time_cycle = 0;
+    // //定时获取ID
+    // if (AP_HAL::millis() - last_peer_change > 2000) {
+    //     id = ap_radar->get_next_healthy_peer(id);
+    //     last_peer_change = AP_HAL::millis();
+    // }
     
     //判断是否有数据，如果有则返回数据
-    if (ap_radar->get_peer_healthy(id)){
+    if (AP_HAL::millis() - ap_radar->get_peer(id).ELRS_data_update < 2000){
 
         target_loc          = ap_radar->get_peer(id).location;
         target_loc_original = ap_radar->get_peer(id).location;
@@ -206,6 +206,8 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     *speed_out *= Throttle_output_ratio;
     
+    *speed_out = constrain_float(*speed_out,-50.0f,50.0f);
+
     static float min_pos = 100;
     //获取距离最小值，用于衡量控制能力
     min_pos = MIN(min_pos,_curr_distance); 
@@ -320,8 +322,8 @@ void SB_Follow::put_error_num(void)
     case LOC_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"LOC_ERROR");
         break;
-    case TARGET_LOC_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_LOC_ERROR");
+    case TARGET_ELRS_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_ELRS_ERROR");
         break;
     case CONTROL_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"CONTROL_ERROR");
@@ -336,6 +338,9 @@ void SB_Follow::put_error_num(void)
     case ELRS_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"ELRS_ERROR");
         break;
+    case TARGET_POS_TIMEOUT:
+        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_POS_TIMEOUT");
+        break;    
     /****************警告********************/
     case ALT_WAIN:
         gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
@@ -384,8 +389,8 @@ void SB_Follow::ekf_new_updata()
 
     // yawkf_update(&yawkf, z_yaw);
     // // float yaw_fused = yawkf.x[0];
-    // DBGF("accel %f %f %f",accel[0],accel[1],accel[2]);
-    // DBGF("roll %f pitch %f yaw %f",roll * RAD_TO_DEG,pitch * RAD_TO_DEG,yaw * RAD_TO_DEG);
+    // // DBGF("accel %f %f %f",accel[0],accel[1],accel[2]);
+    // // DBGF("roll %f pitch %f yaw %f",roll * RAD_TO_DEG,pitch * RAD_TO_DEG,yaw * RAD_TO_DEG);
     // Log_Write_EKF_data(AP_HAL::micros64(),pitch * RAD_TO_DEG, roll * RAD_TO_DEG, yaw * RAD_TO_DEG);
     // lat_time = AP_HAL::millis();
 }
