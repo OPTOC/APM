@@ -64,7 +64,7 @@ struct PACKED log_sb_ekf_data { //新增记录log
     { LOG_SB_PID_DATA, sizeof(log_sb_pid_data), \
     "SBP",   "Qffffff", "TimeUS,SP,SI,SD,PP,PI,PD", "s------", "F------", true },   \
     { LOG_SB_EKF_DATA, sizeof(log_sb_ekf_data), \
-    "SBEKF",   "Qfff", "TimeUS,pitch,roll,yaw", "s---", "F---", true },  
+    "SBKF",   "Qfff", "TimeUS,pitch,roll,yaw", "s---", "F---", true },  
 #else
 
 #define LOG_SB_MSG

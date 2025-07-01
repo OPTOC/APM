@@ -97,8 +97,8 @@ public:
     int8_t target_follow_type;  //目标跟随机型
     int16_t target_bearing_yaw;    //与目标的夹角   0 ~ 360
     uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
-    int16_t target_offset_distance = 70; //目标偏移距离
-    int16_t target_distance_control = 30; //目标距离
+    int16_t target_offset_distance = 50; //目标偏移距离
+    int16_t target_distance_control = 40; //目标距离
     int32_t trun_angle_roll; //转弯补偿
     float target_x_distance,target_y_distance; //从机队形距离
     float between_distance; //与主机距离

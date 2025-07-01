@@ -60,7 +60,6 @@ void SB_Follow::Log_Write_PID_data(uint64_t time_u)
         pos_p                       :   pos.P,
         pos_i                       :   pos.I,
         pos_d                       :   pos.D,
-
     };
     AP::logger().WriteBlock(&pkt, sizeof(pkt));
 }
