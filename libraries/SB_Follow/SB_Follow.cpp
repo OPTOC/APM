@@ -112,7 +112,20 @@ void SB_Follow::target_status_data_update()
     DBGF("radar_t: id:%d",id);
 #endif
 #endif
-
+    //手控控制处理
+    static uint8_t from_mode_flag = 0;
+    if(follow_mode == 3)
+    {
+        from_mode_flag = 1;
+        sb_alter_from_mode(4);
+    }
+    else if(from_mode_flag == 1)
+    {
+        from_mode_flag = 0;
+        sb_alter_from_mode(from_mode_old);
+    }
+    // DBGF("from_mode_old:%d",from_mode_old);
+    
     if(!ahrs.get_location(curr_loc))         //获取但前位置
     {
         goto data_error;
@@ -121,15 +134,14 @@ void SB_Follow::target_status_data_update()
 
     //获取与目标间的距离
     Distance_from_target = curr_loc.get_distance(target_loc);
-    //手控控制处理
-    if(follow_mode == 3)
-        formation_mode = 4;
+    
+        
         
     target_loc =  ap_radar->get_peer(id).location_form;
     wander_radius = 100;
     //获取主机偏离角
     target_turn_yaw = wrap_360_cd(target_gps_yaw - ahrs.yaw_sensor);
-    
+        
 data_error:
     ;
 #if !DEBUG_SIM_GPS
@@ -296,7 +308,8 @@ uint8_t SB_Follow:: sb_alter_xyoff(uint8_t _x_off,uint8_t _y_off)
 uint8_t SB_Follow::sb_alter_from_mode(uint8_t sb_alter_from_mode)
 {
     if(sb_alter_from_mode != _from_mode){
-         AP_Param::set_and_save_by_name("SBF_FMODE",sb_alter_from_mode);
+        from_mode_old = _from_mode;
+        AP_Param::set_and_save_by_name("SBF_FMODE",sb_alter_from_mode);
     }
     
     return SB_FOLLOW_OK;

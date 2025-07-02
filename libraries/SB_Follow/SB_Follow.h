@@ -54,6 +54,7 @@ public:
     AP_Int8  _min_alt;                  //跟机最低高度
     AP_Int8 _filt_factor;              //防止超调的滤波因子
     AP_Float  _par_pro_vel;             //快速归正参数
+
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
@@ -94,6 +95,7 @@ public:
     uint16_t radar_to_fly_time_cycle = 0; //飞控接收雷达数据的时间间隔
     uint32_t radar_lost_pack = 0; //无线通讯丢包数
     int8_t follow_mode = 0;     //从机手控模式是否开启
+    int8_t from_mode_old;       //上一次的队形模式
     int8_t target_follow_type;  //目标跟随机型
     int16_t target_bearing_yaw;    //与目标的夹角   0 ~ 360
     uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000

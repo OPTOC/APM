@@ -699,16 +699,20 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         int8_t Open_follow;
         int8_t armed;
         int16_t curr_nav_roll_cd;
+        float throttle_input;
+        float yaw_input;
     } elrs_data {
-        sysid : (uint8_t)(sb_follow->curr_sysid),                   //发送ID和队形模式
-        off_alt : (int8_t)(sb_follow->_alt_diff),                  //发送高度差
-        interval : interval,                                       //发送x偏移
+        sysid : (uint8_t)(sb_follow->curr_sysid),                           //发送ID和队形模式
+        off_alt : (int8_t)(sb_follow->_alt_diff),                           //发送高度差
+        interval : interval,                                                //发送x偏移
         from_mode : (uint8_t)(sb_follow->_from_mode),
         filt_factor : (uint8_t)(sb_follow->_filt_factor),
         _min_alt : (uint8_t)(sb_follow->_min_alt),
         Open_follow : (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0),
         armed : (int8_t)(sb_follow->curr_armed),
-        curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd)     
+        curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd),  
+        throttle_input : (float)(sb_follow->throttle_input),
+        yaw_input : (float)(sb_follow->yaw_input)
     };
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
 #endif
