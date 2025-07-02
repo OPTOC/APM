@@ -232,7 +232,7 @@ private:
     AP_OSD_Setting fence{false, 14, 9};
     AP_OSD_Setting rngf;
     AP_OSD_Setting radar;
-    AP_OSD_Setting radar_dynamic;
+    AP_OSD_Setting radar_dynamic{true,14,8};
 #if HAL_PLUSCODE_ENABLE
     AP_OSD_Setting pluscode;
 #endif
