@@ -205,7 +205,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     int16_t target_bearing_yaw_symbol = abs(wrap_180(ahrs.roll_sensor * 0.01));
 
-    *speed_out = speed_pid_control.get_pid(curr_speed_error,1);
+    *speed_out = speed_pid_control.get_pid(curr_speed_error,1) * error_handling_coefficient;
     
     if((*speed_out > 0 && curr_speed_error < 0 )|| (*speed_out < 0 && curr_speed_error > 0 ))
     {
@@ -358,6 +358,9 @@ void SB_Follow::put_error_num(void)
     case ALT_WAIN:
         gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
         break;
+    case ALT_DIS_EXCEED:
+        gcs().send_text(MAV_SEVERITY_INFO,"ALT_DIS_EXCEED");
+        break;
     default:
         break;
     }
@@ -366,44 +369,44 @@ void SB_Follow::put_error_num(void)
 
 void SB_Follow::ekf_new_updata()
 {
-    static uint32_t lat_time;
-    const AP_InertialSensor &ins = AP::ins();
-    const Compass &compass = AP::compass();
-    Vector3f accel_V = ins.get_accel();
-    Vector3f gyro_V = ins.get_gyro();
-    Vector3f mag_V = compass.get_field(1);
-    float accel[3],gyro[3],mag[3];
+    // static uint32_t lat_time;
+    // const AP_InertialSensor &ins = AP::ins();
+    // const Compass &compass = AP::compass();
+    // Vector3f accel_V = ins.get_accel();
+    // Vector3f gyro_V = ins.get_gyro();
+    // Vector3f mag_V = compass.get_field(1);
+    // float accel[3],gyro[3],mag[3];
 
-    accel[0] = accel_V.x ;
-    accel[1] = accel_V.y ;
-    accel[2] = accel_V.z ;
+    // accel[0] = accel_V.x ;
+    // accel[1] = accel_V.y ;
+    // accel[2] = accel_V.z ;
 
-    gyro[0] = gyro_V.x;
-    gyro[1] = gyro_V.y;
-    gyro[2] = gyro_V.z;
+    // gyro[0] = gyro_V.x;
+    // gyro[1] = gyro_V.y;
+    // gyro[2] = gyro_V.z;
 
-    mag[0] = mag_V.x;
-    mag[1] = mag_V.y;
-    mag[2] = mag_V.z;
-
-
-    ekf_predict(ekf, gyro, (AP_HAL::millis() - lat_time)*0.001);
-    ekf_update(ekf, accel);
+    // mag[0] = mag_V.x;
+    // mag[1] = mag_V.y;
+    // mag[2] = mag_V.z;
 
 
+    // ekf_predict(ekf, gyro, (AP_HAL::millis() - lat_time)*0.001);
+    // ekf_update(ekf, accel);
 
-    float roll,pitch,yaw;
-    quat_to_euler_zyx(ekf.x,&roll,&pitch,&yaw); 
+
+
+    // float roll,pitch,yaw;
+    // quat_to_euler_zyx(ekf.x,&roll,&pitch,&yaw); 
     
-    // 旋转补偿：  
-    float sx = -sinf(pitch)*mag[0] + cosf(pitch)*mag[2];
-    float sy =  cosf(roll)*mag[1] + sinf(roll)*(cosf(pitch)*mag[0] + sinf(pitch)*mag[2]);
-    float z_yaw = atan2f(-sy, sx);  // 得到磁航向
+    // // 旋转补偿：  
+    // float sx = -sinf(pitch)*mag[0] + cosf(pitch)*mag[2];
+    // float sy =  cosf(roll)*mag[1] + sinf(roll)*(cosf(pitch)*mag[0] + sinf(pitch)*mag[2]);
+    // float z_yaw = atan2f(-sy, sx);  // 得到磁航向
 
-    yawkf_update(&yawkf, z_yaw);
-    // float yaw_fused = yawkf.x[0];
-    // DBGF("accel %f %f %f",accel[0],accel[1],accel[2]);
-    // DBGF("roll %f pitch %f yaw %f",roll * RAD_TO_DEG,pitch * RAD_TO_DEG,yaw * RAD_TO_DEG);
-    Log_Write_EKF_data(AP_HAL::micros64(),pitch * RAD_TO_DEG, roll * RAD_TO_DEG, yaw * RAD_TO_DEG);
-    lat_time = AP_HAL::millis();
+    // yawkf_update(&yawkf, z_yaw);
+    // // float yaw_fused = yawkf.x[0];
+    // // DBGF("accel %f %f %f",accel[0],accel[1],accel[2]);
+    // // DBGF("roll %f pitch %f yaw %f",roll * RAD_TO_DEG,pitch * RAD_TO_DEG,yaw * RAD_TO_DEG);
+    // Log_Write_EKF_data(AP_HAL::micros64(),pitch * RAD_TO_DEG, roll * RAD_TO_DEG, yaw * RAD_TO_DEG);
+    // lat_time = AP_HAL::millis();
 }
