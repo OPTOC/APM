@@ -84,6 +84,8 @@ void SB_Follow::target_status_data_update()
         target_loc_original = ap_radar->get_peer(id).location;
         target_loc_form = ap_radar->get_peer(id).location_form;
 
+        target_loc_original.alt = target_loc_form.alt;
+
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
         
@@ -147,7 +149,6 @@ data_error:
 #if !DEBUG_SIM_GPS
     Log_Write_target_data(AP_HAL::micros64());
 #endif
-
 #ifdef DEBUG_TARGET_DATA
 #if DEBUG_SIM_GPS
     DBGF("target_loc: %d %d %d", target_loc.lat, target_loc.lng, target_loc.alt);
@@ -356,7 +357,7 @@ void SB_Follow::put_error_num(void)
         break;    
     /****************警告********************/
     case ALT_WAIN:
-        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
+        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING %ld",target_loc.alt);
         break;
     default:
         break;

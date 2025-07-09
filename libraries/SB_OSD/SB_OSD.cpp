@@ -91,24 +91,24 @@ void SB_OSD::draw_radar_dynamic(int8_t& x, int8_t& y,bool& flicker)
     //获取距离
     distance_share = target_loc.get_distance(curr_loc);
     
+    //得出目标离自身相对坐标
+    float z_distance = distance_share * sinf(M_PI_2 - radians(angle_cd)) ;
+    float x_distance = distance_share * cosf(M_PI_2 - radians(angle_cd));
+    float y_distance = (- MSL - (float)(target_loc.alt) * 0.01);
+
     //使用非线性函数去消除简单边沿图像畸变带来的影响
     float k_x = abs(_a_x * 0.00000001* (float)(angle_cd) * (float)(angle_cd));
     k_x = k_x > 0.003 ? 0.003 : k_x;
-
-    float k_y = abs(_a_y * 0.00000001* (float)(angle_cd) * (float)(angle_cd));
+ 
+    float k_y = abs(_a_y * 0.00000001 * (y_distance) * (y_distance));
     k_y = k_y > 0.003 ? 0.003 : k_y;
 
     float k_z = abs(_a_y  * 10 / ((float)(distance_share)));
     k_z = k_z > 5 ? 5 : (k_z < 1 ? 1 : k_z);
-    
-    //得出目标离自身相对坐标
-    float z_distance = distance_share * sinf(M_PI_2 - radians(angle_cd)) * k_z;
-    float x_distance = distance_share * cosf(M_PI_2 - radians(angle_cd));
-    float y_distance = (- MSL - (float)(target_loc.alt) * 0.01);
 
     //得出目标在传感器上的相对坐标
-    float x_Camera = ((coke - k_x) * x_distance) / z_distance;          
-    float y_Camera = ((coke - k_y) * y_distance) / z_distance;  
+    float x_Camera = ((coke - k_x) * x_distance) / (z_distance * k_z);          
+    float y_Camera = ((coke - k_y) * y_distance) / (z_distance * k_z);  
 
     switch (_mode)
     {
@@ -142,6 +142,8 @@ void SB_OSD::draw_radar_dynamic(int8_t& x, int8_t& y,bool& flicker)
         default :
             break;
     }
+    // DBGF("radar_o: x:%d y:%d ",x,y);
+    // DBGF("d:%f x:%f y%f z:%f",distance_share,x_distance,y_distance,z_distance);
 #ifdef DEBUG_DRAW_DATA_OSD
     DBGF("radar_o: x:%d y:%d ",x,y);
     DBGF("taget d:%f x:%f y%f z:%f",distance_share,x_distance,y_distance,z_distance);
