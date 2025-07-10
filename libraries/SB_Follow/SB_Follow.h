@@ -102,6 +102,7 @@ public:
     int16_t target_offset_distance = 50; //目标偏移距离
     int16_t target_distance_control = 40; //目标距离
     int32_t trun_angle_roll; //转弯补偿
+    float error_handling_coefficient;   //错误处理控制系数
     float target_x_distance,target_y_distance; //从机队形距离
     float between_distance; //与主机距离
     float pitch_input, roll_input,throttle_input, yaw_input; //遥控器输入
@@ -130,7 +131,9 @@ public:
         FILTER_ERROR    = 35,       //滤波错误
         ELRS_ERROR      = 36,  //ELRS错误
         TARGET_POS_TIMEOUT = 37,     //目标位置超时
+
         ALT_WAIN = 11,         //高度异常
+        ALT_DIS_EXCEED = 12,   //离家距离超出
 
         CLOSE_FUNCTION = 100, //关闭该功能
     };

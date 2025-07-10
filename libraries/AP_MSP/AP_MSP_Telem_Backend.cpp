@@ -701,6 +701,8 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         int16_t curr_nav_roll_cd;
         float throttle_input;
         float yaw_input;
+        int32_t home_lat;        // home经度
+        int32_t home_lon;        // home纬度
     } elrs_data {
         sysid : (uint8_t)(sb_follow->curr_sysid),                           //发送ID和队形模式
         off_alt : (int8_t)(sb_follow->_alt_diff),                           //发送高度差
@@ -712,7 +714,9 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         armed : (int8_t)(sb_follow->curr_armed),
         curr_nav_roll_cd : (int16_t)(sb_follow->curr_nav_roll_cd),  
         throttle_input : (float)(sb_follow->throttle_input),
-        yaw_input : (float)(sb_follow->yaw_input)
+        yaw_input : (float)(sb_follow->yaw_input),
+        home_lat :   sb_follow->curr_home_loc.lat,     
+        home_lon :   sb_follow->curr_home_loc.lng        
     };
     sbuf_write_data(dst, &elrs_data, sizeof(elrs_data));
 #endif

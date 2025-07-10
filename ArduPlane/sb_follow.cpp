@@ -62,16 +62,31 @@ void Plane::sb_follow_update()
         //主机处理
         // sb_follow.control_data_airspeed_update(nullptr,0);
         goto host_processing; 
-    }else if(plane.sb_follow.error_num_type > 30){
+    }else if(plane.sb_follow.error_num_type > 30 || plane.sb_follow.error_num_type == 12){
+        plane.sb_follow.error_handling_coefficient = 0.1f;
         //问题处理
         target_loc = ahrs.get_home();
         if(sb_follow.rtl_alt == -1)
             target_loc.alt += 8000;
         else
             target_loc.alt += sb_follow.rtl_alt * 100;
+
+        static uint32_t error_time_out = 0;
+        static bool error_rtl_flag = false;
+        if(!error_rtl_flag)
+        {
+            error_rtl_flag = true;
+            error_time_out = AP_HAL::millis();
+        }
+        if(AP_HAL::millis() - error_time_out > 10000) //10秒一次
+        {
+            plane.set_mode(Mode::Number::RTL, ModeReason::RC_COMMAND); 
+            error_rtl_flag = false;
+            error_time_out = AP_HAL::millis();
+        }
         goto error;
     }
-    
+    plane.sb_follow.error_handling_coefficient = 1.0f;
     //与目标机做偏航，用于校准，加快到达目标点的速度
     offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow.target_bearing_yaw);
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
