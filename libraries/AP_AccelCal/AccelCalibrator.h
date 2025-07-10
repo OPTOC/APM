@@ -58,7 +58,7 @@ public:
 
 
     // collect and avg sample to be passed onto LSQ estimator after all requisite orientations are done
-    void new_sample(const Vector3f& delta_velocity, float dt);
+    void new_sample(const Vector3f& delta_velocity, float dt, uint8_t* calibrator_flag = NULL);
 
     // interface for LSq estimator to read sample buffer sent after conversion from delta velocity
     // to averaged acc over time

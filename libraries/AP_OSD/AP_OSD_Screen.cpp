@@ -1881,8 +1881,7 @@ void AP_OSD_Screen::draw_radar_dynamic(uint8_t x, uint8_t y)
     sb_osd->draw_radar_dynamic(x_offset,y_offset,flicker);
     
     backend->write(x + x_offset, y + y_offset, flicker, "%c", arrow);
-    // gcs().send_text(MAV_SEVERITY_INFO,"alt %ld %ld %ld",target.lng, target_old[0].get_bearing_to(target), ahrs.yaw_sensor);
-
+    
 }
 
 void AP_OSD_Screen::draw_vdistance(uint8_t x, uint8_t y, float distance)

@@ -111,7 +111,7 @@ void AccelCalibrator::collect_sample() {
 }
 
 // collect and avg sample to be passed onto LSQ estimator after all requisite orientations are done
-void AccelCalibrator::new_sample(const Vector3f& delta_velocity, float dt) {
+void AccelCalibrator::new_sample(const Vector3f& delta_velocity, float dt, uint8_t* calibrator_flag) {
     if (_status != ACCEL_CAL_COLLECTING_SAMPLE) {
         return;
     }
@@ -120,7 +120,7 @@ void AccelCalibrator::new_sample(const Vector3f& delta_velocity, float dt) {
         set_status(ACCEL_CAL_FAILED);
         return;
     }
-
+    *calibrator_flag = 1;
     _sample_buffer[_samples_collected].delta_velocity += delta_velocity;
     _sample_buffer[_samples_collected].delta_time += dt;
 

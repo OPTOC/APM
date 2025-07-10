@@ -6,6 +6,7 @@
 #include <AP_HAL/AP_HAL.h>
 #include <GCS_MAVLink/GCS.h>
 #include <AP_Common/AP_Common.h>
+#include <AP_Compass/AP_Compass.h>
 #include <AP_Param/AP_Param.h>
 #include <AP_Vehicle/AP_FixedWing.h>
 #include <AP_Math/AP_Math.h>
@@ -16,6 +17,8 @@
 #include <AP_Scheduler/AP_Scheduler.h>
 #include <AP_Radar/AP_Radar.h>
 #include <SRV_Channel/SRV_Channel.h>
+
+#include "ekf.h"
 //是否开启该类
 #define SB_FOLLOW_ENABLED 1
 
@@ -51,6 +54,7 @@ public:
     AP_Int8  _min_alt;                  //跟机最低高度
     AP_Int8 _filt_factor;              //防止超调的滤波因子
     AP_Float  _par_pro_vel;             //快速归正参数
+
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
@@ -91,11 +95,12 @@ public:
     uint16_t radar_to_fly_time_cycle = 0; //飞控接收雷达数据的时间间隔
     uint32_t radar_lost_pack = 0; //无线通讯丢包数
     int8_t follow_mode = 0;     //从机手控模式是否开启
+    int8_t from_mode_old;       //上一次的队形模式
     int8_t target_follow_type;  //目标跟随机型
     int16_t target_bearing_yaw;    //与目标的夹角   0 ~ 360
     uint16_t target_turn_yaw;        //目标机偏离方向 0 ~ 36000
-    int16_t target_offset_distance = 60; //目标偏移距离
-    int16_t target_distance_control = 30; //目标距离
+    int16_t target_offset_distance = 50; //目标偏移距离
+    int16_t target_distance_control = 40; //目标距离
     int32_t trun_angle_roll; //转弯补偿
     float target_x_distance,target_y_distance; //从机队形距离
     float between_distance; //与主机距离
@@ -117,12 +122,14 @@ public:
     {
         SB_FOLLOW_OK    = 0,  //无异常
         CURR_IS_HOST    = 1,  //是主机
+        
         LOC_ERROR       = 31, //定位异常
-        TARGET_LOC_ERROR = 32,      //目标定位获取错误
+        TARGET_ELRS_ERROR = 32,      //目标定位获取错误
         CONTROL_ERROR = 33,         //控制错误
         FORMATION_ERROR = 34,       //队形错误
         FILTER_ERROR    = 35,       //滤波错误
-
+        ELRS_ERROR      = 36,  //ELRS错误
+        TARGET_POS_TIMEOUT = 37,     //目标位置超时
         ALT_WAIN = 11,         //高度异常
 
         CLOSE_FUNCTION = 100, //关闭该功能
@@ -149,20 +156,8 @@ public:
     void target_status_data_update();
     //控制数据更新 没有空速计
     uint8_t control_data_ground_update(float* speed_out, float dt);
-    //控制数据更新 有空速计
-    uint8_t control_data_airspeed_update(float* speed_out, float dt);
     //转弯补偿控制
     int32_t turn_compensation_control(void);
-    //队形生成
-    uint8_t formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw);
-    //线性队形
-    void line_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float interval_distance);
-    //三角形
-    void triangle_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
-    //漏斗形
-    void funnel_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
-    //手动控制
-    void manual_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance);
     /****************************功能新函数*********************************/
     //低通滤波器
     float lowPassFilter(float input, float lastValue, float alpha);
@@ -178,11 +173,16 @@ public:
     int8_t get_turn_direction(void);
     //错误码打印
     void put_error_num(void);
+    //
+    EKF_t ekf;
+    YawKF_t yawkf;
+    void ekf_new_updata(void);
     /****************************日志*********************************/
     void Wrire_SB(void);
     void Log_Write_control(uint64_t time_u, uint16_t dt, float exp_pos,float pos_error,float exp_spd,float spd_error,float speed_out,float accel,uint8_t throttle);
     void Log_Write_target_data(uint64_t time_u);
     void Log_Write_PID_data(uint64_t time_u);
+    void Log_Write_EKF_data(uint64_t time_u,float pitch, float roll, float yaw);
 };
 
 namespace AP {
@@ -204,3 +204,6 @@ namespace AP {
 // #define DEBUG_TUREN_COMPENSATION_DATA  //查看转弯补偿数据
 // #define DEBUG_FORM_DATA         //查看队形数据
 // #define DEBUG_RADAR_DATA        //查看雷达数据
+
+
+

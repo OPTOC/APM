@@ -75,15 +75,19 @@ AP_AHRS_DCM::update()
     }
 
     // Integrate the DCM matrix using gyro inputs
+    //通过gyro来更新方向余弦矩阵
     matrix_update();
 
     // Normalize the DCM matrix
+    //归一化
     normalize();
 
     // Perform drift correction
+    //漂移校准
     drift_correction(delta_t);
 
     // paranoid check for bad values in the DCM matrix
+    //检查矩阵是否有异常数据
     check_matrix();
 
     // calculate the euler angles and DCM matrix which will be used

@@ -10,13 +10,21 @@ const AP_Param::GroupInfo SB_OSD::var_info[] = {
     
     AP_GROUPINFO("_COKE", 2, SB_OSD, coke,  0.00403),
 
-    AP_GROUPINFO("_A", 3, SB_OSD, _a,  61),
+    AP_GROUPINFO("_A_X", 3, SB_OSD, _a_x,  61),
 
-    AP_GROUPINFO("_DIME", 4, SB_OSD, _dimension,  0.37037), 
+    AP_GROUPINFO("_A_Y", 4, SB_OSD, _a_y,  0),
 
-    AP_GROUPINFO("_SCALE", 5, SB_OSD, _scale,  16.9), 
+    AP_GROUPINFO("_A_Z", 5, SB_OSD, _a_z,  6),
 
-    AP_GROUPINFO("_YFIX", 6, SB_OSD, _yaw_fix,  0), 
+    AP_GROUPINFO("_DIME", 6, SB_OSD, _dimension,  0.37037), 
+
+    AP_GROUPINFO("_SCALE", 7, SB_OSD, _scale,  16.9), 
+
+    AP_GROUPINFO("_YFIX", 8, SB_OSD, _yaw_fix,  0), 
+
+    AP_GROUPINFO("SCRX", 9, SB_OSD, screen_x,  50), 
+
+    AP_GROUPINFO("SCRY", 10, SB_OSD, screen_y,  19), 
 
     AP_GROUPEND
 };
@@ -32,6 +40,14 @@ SB_OSD::~SB_OSD()
     
 }
 
+void SB_OSD::set_coordinate(Location& loc)
+{
+    loc.lat = (int32_t)(23.129101 * 1e7);
+    loc.lng = (int32_t)(113.264401 * 1e7);
+    loc.alt = 2000;
+    MSL = -20;
+}
+
 //获取单例
 namespace AP {
     SB_OSD *sb_osd()
@@ -39,6 +55,8 @@ namespace AP {
         return SB_OSD::get_singleton();
     }
 }
+
+
 void SB_OSD::Camera_OSD_init()
 {
     //获取传感器大小
@@ -51,8 +69,8 @@ void SB_OSD::Camera_OSD_init()
     Camera_parameter.Sensor_width = Camera_parameter.Sensor_diagonal * (scale_square_integer / scale_square) * 0.01;
     Camera_parameter.Sensor_high = Camera_parameter.Sensor_diagonal * (scale_square_fractional / scale_square) * 0.01;
     
-    Camera_parameter.Osd_X_scale = 52;
-    Camera_parameter.Osd_Y_scale = 19;
+    Camera_parameter.Osd_X_scale = screen_x;
+    Camera_parameter.Osd_Y_scale = screen_y;
 
     Camera_parameter.X_scale =   Camera_parameter.Osd_X_scale / Camera_parameter.Sensor_width;
     Camera_parameter.Y_scale =  Camera_parameter.Osd_Y_scale / Camera_parameter.Sensor_high;
@@ -69,20 +87,28 @@ void SB_OSD::draw_radar_dynamic(int8_t& x, int8_t& y,bool& flicker)
     float K = 0.054; 
     //区分正负
     int16_t angle_cd = wrap_180(target_bearing_yaw);
-
-    //使用非线性函数去消除简单边沿图像畸变带来的影响
-    float k_x = abs(_a * 0.00000001* (float)(angle_cd) * (float)(angle_cd));
-    k_x = k_x > 0.003 ? 0.003 : k_x;
-
-     //获取距离 得出目标离自身相对坐标
+    
+    //获取距离
     distance_share = target_loc.get_distance(curr_loc);
-    float z_distance = distance_share * sinf(M_PI_2 - radians(angle_cd));
+    
+    //得出目标离自身相对坐标
+    float z_distance = distance_share * sinf(M_PI_2 - radians(angle_cd)) ;
     float x_distance = distance_share * cosf(M_PI_2 - radians(angle_cd));
     float y_distance = (- MSL - (float)(target_loc.alt) * 0.01);
 
+    //使用非线性函数去消除简单边沿图像畸变带来的影响
+    float k_x = abs(_a_x * 0.00000001* (float)(angle_cd) * (float)(angle_cd));
+    k_x = k_x > 0.003 ? 0.003 : k_x;
+ 
+    float k_y = abs(_a_y * 0.00000001 * (y_distance) * (y_distance));
+    k_y = k_y > 0.003 ? 0.003 : k_y;
+
+    float k_z = abs(_a_y  * 10 / ((float)(distance_share)));
+    k_z = k_z > 5 ? 5 : (k_z < 1 ? 1 : k_z);
+
     //得出目标在传感器上的相对坐标
-    float x_Camera = ((coke - k_x) * x_distance) / z_distance;          
-    float y_Camera = (coke * y_distance) / z_distance;  
+    float x_Camera = ((coke - k_x) * x_distance) / (z_distance * k_z);          
+    float y_Camera = ((coke - k_y) * y_distance) / (z_distance * k_z);  
 
     switch (_mode)
     {
@@ -116,8 +142,11 @@ void SB_OSD::draw_radar_dynamic(int8_t& x, int8_t& y,bool& flicker)
         default :
             break;
     }
+    // DBGF("radar_o: x:%d y:%d ",x,y);
+    // DBGF("d:%f x:%f y%f z:%f",distance_share,x_distance,y_distance,z_distance);
 #ifdef DEBUG_DRAW_DATA_OSD
     DBGF("radar_o: x:%d y:%d ",x,y);
+    DBGF("taget d:%f x:%f y%f z:%f",distance_share,x_distance,y_distance,z_distance);
 #endif
 }
 void SB_OSD::target_status_data_update()
@@ -125,7 +154,11 @@ void SB_OSD::target_status_data_update()
      // int8_t error_num;
     static Location target_loc_old[2];  //旧的目标位置
     static int loc_old_count = 0;
-
+#if DEBUG_OSD
+    set_coordinate(curr_loc);
+    target_loc = curr_loc;
+    target_loc.offset_bearing(30.0f,100);
+#else
     if(!ahrs.get_location(curr_loc))         //获取但前位置
     {
         error_num_type = LOC_ERROR;
@@ -147,20 +180,20 @@ void SB_OSD::target_status_data_update()
     //判断是否有数据，如果有则返回数据
     if (ap_radar->get_peer_healthy(id)){
         target_loc          = ap_radar->get_peer(id).location;
-        target_loc.alt      = target_loc.alt * 0.01; //单位转换为cm
-        target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
-        target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
+        target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01; //单位转换为m/s
+        target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1;         //单位转换为0 ~ 360
     }else{
-        error_num_type  =  TARGET_LOC_ERROR;
+        error_num_type  =  TARGET_ELRS_ERROR;
         return;
     }
+#endif
 
     static uint16_t target_loc_error_count = 0;//计数是否读出数据异常
 
     if(target_loc.lat == target_loc_old[1].lat && target_loc.lng == target_loc_old[1].lng) {
         target_loc_error_count++;
         if(target_loc_error_count > 10){
-            error_num_type = TARGET_LOC_ERROR;
+            error_num_type = TARGET_ELRS_ERROR;
         }  
     }  else {
         target_gps_yaw = target_loc_old[1].get_bearing_to(target_loc) * 0.01;
@@ -183,7 +216,8 @@ void SB_OSD::target_status_data_update()
     DBGF("target_loc: %d %d %d", target_loc.lat, target_loc.lng, target_loc.alt);
 #else
     DBGF("target_loc: %ld %ld %ld", target_loc.lat, target_loc.lng, target_loc.alt);
+    DBGF("target_loc: %ld %ld %ld", curr_loc.lat, curr_loc.lng, curr_loc.alt);
 #endif
-    DBGF("s: %f cy: %d gy:%d by:%d", target_speed, target_compass_yaw, target_gps_yaw,target_bearing_yaw);
+    DBGF("s: %f cy: %d gy:%d by:%d ccy:%ld", target_speed, target_compass_yaw, target_gps_yaw,target_bearing_yaw,curr_loc.get_bearing_to(target_loc));
 #endif 
 }

@@ -425,6 +425,16 @@ bool AP_InertialSensor_Invensensev3::accumulate_samples(const FIFOData *data, ui
         Vector3f accel{float(d.accel[0]), float(d.accel[1]), float(d.accel[2])};
         Vector3f gyro{float(d.gyro[0]), float(d.gyro[1]), float(d.gyro[2])};
 
+
+        //保存原始数据
+        acc_original = accel;
+        gyro_original = gyro;
+        if(1)
+        {
+            calibrator_flag = 0;
+            Write_IMUO(acc_original,gyro_original);
+        }
+
         accel *= accel_scale;
         gyro *= gyro_scale;
 
@@ -433,7 +443,7 @@ bool AP_InertialSensor_Invensensev3::accumulate_samples(const FIFOData *data, ui
 #endif
 
         const float temp = d.temperature * temp_sensitivity + temp_zero;
-
+        
         // these four calls are about 40us
         _rotate_and_correct_accel(accel_instance, accel);
         _rotate_and_correct_gyro(gyro_instance, gyro);

@@ -76,11 +76,8 @@ void Plane::sb_follow_update()
     offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow.target_bearing_yaw);
     //将目标点前移 target_offset_distance 距离 来解决盘旋问题以及实现快速归线
     target_loc.offset_bearing(offset_target_yaw, plane.sb_follow.target_offset_distance);
-    //实现与僚机保持一定的高度差
-    if(plane.sb_follow.error_num_type == SB_Follow::ALT_WAIN)
-        target_loc.alt =  plane.sb_follow.curr_home_loc.alt + plane.sb_follow._min_alt * 100;
-    else
-        target_loc.alt =  plane.sb_follow.curr_home_loc.alt + target_loc.alt +  plane.sb_follow._alt_diff * 100;
+    //目标点高度调整
+    target_loc.alt =  plane.sb_follow.curr_home_loc.alt + target_loc.alt +  plane.sb_follow._alt_diff * 100;
 #ifdef DEBUG_GUIDED_DATA
     DBGF("guided:  a:%d %d",target_loc.alt, offset_target_yaw);
 #endif

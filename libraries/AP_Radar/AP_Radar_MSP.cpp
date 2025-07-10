@@ -76,14 +76,19 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
     peers[id].target_sight_yaw = pkt.target_sight_yaw;//目标基于视线的航向
     peers[id].target_bearing_yaw = pkt.target_bearing_yaw;//目标前置角
     peers[id].target_clip_yaw = pkt.target_clip_yaw;//目标夹角
+    peers[id].error_num_type = pkt.error_num_type;  //错误码
+
+
+    peers[id].ELRS_data_update = AP_HAL::millis();  //错误码
     update_count++;
 #ifdef SB_FOLLOW_ENABLED
     SB_Follow *sb_follow = AP::sb_follow();
 
     //FOLLOW 修改系统ID  和 相离高度差
     sb_follow->sb_alter_sysid(pkt.curr_id);
-
-    if(pkt.sys_id == 1 || (sb_follow->curr_sysid == 1 && pkt.gcs_target_id == 1 )){
+    static uint8_t amend = 0;
+    if((pkt.sys_id == 1 && amend == 0)|| (pkt.gcs_target_id == 1)){
+        amend = 1;
         sb_follow->sb_alter_diffalt(pkt.off_alt);
         int8_t interval = rint(pkt.interval * 0.707);
         sb_follow->temp_interval = pkt.interval;

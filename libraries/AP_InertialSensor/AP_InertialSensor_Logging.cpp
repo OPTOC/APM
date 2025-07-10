@@ -23,6 +23,22 @@ void AP_InertialSensor_Backend::Write_ACC(const uint8_t instance, const uint64_t
         AP::logger().WriteBlock(&pkt, sizeof(pkt));
 }
 
+void AP_InertialSensor_Backend::Write_IMUO(const Vector3f &accel,const Vector3f &gyro) const
+{
+        const uint64_t now = AP_HAL::micros64();
+        const struct log_IMU_OR pkt {
+            LOG_PACKET_HEADER_INIT(LOG_IMU_OR),
+            time_us   : now,
+            accel_x         : accel.x,
+            accel_y         : accel.y,
+            accel_z         : accel.z,
+            gyro_x          : gyro.x,
+            gyro_y          : gyro.y,
+            gyro_z          : gyro.z,
+        };
+        AP::logger().WriteBlock(&pkt, sizeof(pkt));
+}
+
 // Write GYR data packet: raw gyro data
 void AP_InertialSensor_Backend::Write_GYR(const uint8_t instance, const uint64_t sample_us, const Vector3f &gyro, bool use_sample_timestamp) const
 {

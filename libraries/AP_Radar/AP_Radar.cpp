@@ -107,8 +107,9 @@ radar_peer_t AP_Radar::get_peer(uint8_t id)
 
 bool AP_Radar::get_peer_healthy(uint8_t id)
 {
-    return _state.peers[id].last_update > (AP_HAL::millis() - 3000) &&
-        !_state.peers[id].location.is_zero();
+    // return _state.peers[id].last_update > (AP_HAL::millis() - 3000) &&
+    //     !_state.peers[id].location.is_zero();
+    return !_state.peers[id].location.is_zero();
 }
 
 uint8_t AP_Radar::get_next_healthy_peer(uint8_t current_id)

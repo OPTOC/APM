@@ -1,12 +1,13 @@
 #include "SB_Follow.h"
+
 //定义全局单例
 SB_Follow *SB_Follow::_singleton;
 
 //准备参数  记得参数名字不能太长，有字符限制
 const AP_Param::GroupInfo SB_Follow::var_info[] = {
-   
+
     AP_GROUPINFO("FMODE", 1, SB_Follow, _from_mode, 1),
-    
+
     AP_GROUPINFO("ADIFF", 2, SB_Follow, _alt_diff,  -10),
 
     AP_GROUPINFO("OFFX", 3, SB_Follow, _off_x,  20),
@@ -15,7 +16,7 @@ const AP_Param::GroupInfo SB_Follow::var_info[] = {
 
     AP_GROUPINFO("MALT", 5, SB_Follow, _min_alt,  50), 
 
-    AP_GROUPINFO("PPV", 6, SB_Follow, _par_pro_vel,  0.3), 
+    AP_GROUPINFO("PPV", 6, SB_Follow, _par_pro_vel,  0.0), 
 
     AP_GROUPINFO("FILT", 7, SB_Follow, _filt_factor,  5), 
 
@@ -28,6 +29,9 @@ SB_Follow::SB_Follow(const AP_FixedWing &parms,const int16_t &sysid_in)
 {
     _singleton = this;
     AP_Param::setup_object_defaults(this, var_info); //设置参数   
+    ekf_init(ekf);
+    
+    yawkf_init(&yawkf, 0.02);
 }
 
 SB_Follow::~SB_Follow()
@@ -53,21 +57,8 @@ void SB_Follow::target_status_data_update()
     AP_Radar *ap_radar = AP_Radar::get_singleton();
 #endif
     // int8_t error_num;
-    //如果该机是领航机
-    if(curr_sysid == 1){
-        error_num_type = CURR_IS_HOST;
-        return;
-    }
         
-
     error_num_type = 0;
-
-    if(!ahrs.get_location(curr_loc))         //获取但前位置
-    {
-        error_num_type = LOC_ERROR;
-        goto data_error;
-    }
-    curr_home_loc = ahrs.get_home();        //获取当前home位置
 
 #if DEBUG_SIM_GPS
     target_loc = start_data_sim.target_loc;
@@ -77,21 +68,23 @@ void SB_Follow::target_status_data_update()
 #else
     
 
-    static uint8_t id = 0;
-    static uint32_t last_peer_change = 0,time_cycle = 0;
-
-    //定时获取ID
-    if (AP_HAL::millis() - last_peer_change > 2000) {
-        id = ap_radar->get_next_healthy_peer(id);
-        last_peer_change = AP_HAL::millis();
-    }
+    static uint8_t id = 1;
+    // static uint32_t last_peer_change = 0,time_cycle = 0;
+    static uint32_t time_cycle = 0;
+    // //定时获取ID
+    // if (AP_HAL::millis() - last_peer_change > 2000) {
+    //     id = ap_radar->get_next_healthy_peer(id);
+    //     last_peer_change = AP_HAL::millis();
+    // }
     
     //判断是否有数据，如果有则返回数据
-    if (ap_radar->get_peer_healthy(id)){
+    if (AP_HAL::millis() - ap_radar->get_peer(id).ELRS_data_update < 2000){
 
         target_loc          = ap_radar->get_peer(id).location;
         target_loc_original = ap_radar->get_peer(id).location;
         target_loc_form = ap_radar->get_peer(id).location_form;
+
+        target_loc_original.alt = target_loc_form.alt;
 
         target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
         target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
@@ -109,50 +102,53 @@ void SB_Follow::target_status_data_update()
 
         target_gps_yaw = ap_radar->get_peer(id).target_gps_yaw * 0.01;
         curr_gps_yaw = ap_radar->get_peer(id).curr_gps_yaw * 0.01;
+        target_bearing_yaw = ap_radar->get_peer(id).target_bearing_yaw * 0.01;
 
+        error_num_type = ap_radar->get_peer(id).error_num_type;
         time_cycle = AP_HAL::millis();
     }else{
-        error_num_type  =  TARGET_LOC_ERROR;
+        error_num_type  =  ELRS_ERROR;
         goto data_error;
     }
 #ifdef DEBUG_TARGET_DATA
     DBGF("radar_t: id:%d",id);
 #endif
 #endif
+    //手控控制处理
+    static uint8_t from_mode_flag = 0;
+    if(follow_mode == 3)
+    {
+        from_mode_flag = 1;
+        sb_alter_from_mode(4);
+    }
+    else if(from_mode_flag == 1)
+    {
+        from_mode_flag = 0;
+        sb_alter_from_mode(from_mode_old);
+    }
+    // DBGF("from_mode_old:%d",from_mode_old);
+    
+    if(!ahrs.get_location(curr_loc))         //获取但前位置
+    {
+        goto data_error;
+    }
+    curr_home_loc = ahrs.get_home();        //获取当前home位置
+
     //获取与目标间的距离
     Distance_from_target = curr_loc.get_distance(target_loc);
-    //计算罗盘偏差
-    static uint16_t target_compass_yaw_lat = 0;//保存旧罗盘数据
-    target_compass_yaw_diff = target_compass_yaw - target_compass_yaw_lat;
-    target_compass_yaw_lat = target_compass_yaw;
     
-    //手控控制处理
-    if(follow_mode == 3)
-        formation_mode = 4;
-    //队形控制
-#if DEBUG_SIM_GPS
-    formation_position_generation(curr_sysid,formation_mode,&target_loc,target_gps_yaw);
-#else
-    // DBGF("lat %ld %ld lng %ld %ld",target_loc.lat,ap_radar->get_peer(id).location_form.lat,target_loc.lng,ap_radar->get_peer(id).location_form.lng);
-
-    // formation_position_generation(curr_sysid,formation_mode,&target_loc,target_gps_yaw);
+        
+        
     target_loc =  ap_radar->get_peer(id).location_form;
-    wander_radius = target_offset_distance * 2 + 50;
-#endif
-    //更新完所以数据在进行夹角获取
-    // target_bearing_yaw = wrap_360_cd(curr_loc.get_bearing_to(target_loc) - ahrs.yaw_sensor) * 0.01;
-    target_bearing_yaw = wrap_360_cd(curr_loc.get_bearing_to(target_loc) - curr_gps_yaw * 100) * 0.01; 
+    wander_radius = 100;
     //获取主机偏离角
     target_turn_yaw = wrap_360_cd(target_gps_yaw - ahrs.yaw_sensor);
-    //高度过低
-    if((target_loc.alt + _alt_diff * 100) <  _min_alt * 100 && error_num_type <= 30)
-        error_num_type = ALT_WAIN;
+        
 data_error:
     ;
 #if !DEBUG_SIM_GPS || 1
     Log_Write_target_data(AP_HAL::micros64());
 #endif
-
 #ifdef DEBUG_TARGET_DATA
 #if DEBUG_SIM_GPS
     DBGF("target_loc: %d %d %d", target_loc.lat, target_loc.lng, target_loc.alt);
@@ -223,6 +219,8 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     *speed_out *= Throttle_output_ratio;
     
+    *speed_out = constrain_float(*speed_out,-50.0f,50.0f);
+
     static float min_pos = 100;
     //获取距离最小值，用于衡量控制能力
     min_pos = MIN(min_pos,_curr_distance); 
@@ -248,86 +246,6 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     DBGF("so: %f se: %f sc: %f ", *speed_out, curr_speed_error,groundspeed.length());
 #endif
 
-    return SB_FOLLOW_OK;
-}
-uint8_t SB_Follow::control_data_airspeed_update(float* speed_out, float dt)
-{
-    //关闭该功能
-    return CLOSE_FUNCTION;
-
-    //位置环部分
-    static float curr_distance,pos_out,min_pos = 100;
-    
-    //获取但前距离目标机距离
-    float _curr_distance = curr_loc.get_distance(target_loc) * cosf(radians(target_bearing_yaw));
-
-    curr_distance = lowPassFilter(_curr_distance,curr_distance,1.0);
-
-    distance_diff = curr_distance;
-    //简单的自适应控制，来抑制超调
-    static float target_distance_filte = 0;
-    target_distance_filte = lowPassFilter(curr_distance,target_distance_filte,1);
-
-    //设置的滤波参数太大，直接报错
-    if((uint8_t)(_filt_factor * 0.1) > 15)
-        error_num_type = FILTER_ERROR;
-
-    static uint8_t pos_flag[15];
-    
-    static float target_distance_control_new = target_distance_control + _filt_factor;
-    
-    if(target_distance_filte -  target_distance_control > _filt_factor){
-        if(pos_flag[(uint8_t)(_filt_factor * 0.1)] > 10 || (target_distance_filte -  target_distance_control > _filt_factor + 10)){
-            pos_flag[(uint8_t)(_filt_factor * 0.1)] = 0;
-            target_distance_control_new = target_distance_control + _filt_factor;
-        }     
-    }
-    for(int i = _filt_factor * 0.1; i > 0  ; i--){
-
-        if((target_distance_filte -  target_distance_control)  >  10 * i && target_distance_filte -  target_distance_control  <  10 * (i + 1)){
-            if(pos_flag[i]  < 20)
-                pos_flag[i] ++;
-            target_distance_control_new -= 0.05f;
-            if(pos_flag[i - 1] > 10){
-                pos_flag[i - 1] = 0;
-                target_distance_control_new = MAX(target_distance_control_new,target_distance_control + 10 * i );
-            }
-            if(target_distance_control_new - target_distance_control < 10 * (i - 1))
-                target_distance_control_new = target_distance_control;
-        }
-    }
-    if(target_distance_filte  < target_distance_control + 10){
-        if(pos_flag[0]  < 20)
-            pos_flag[0] ++;
-        target_distance_control_new -= 0.05f;
-        if(target_distance_control_new < target_distance_control){
-            target_distance_control_new = target_distance_control;
-        }    
-    }
-
-    float target_distance_error = curr_distance - target_distance_control_new;
-    //获取距离最小值，用于衡量控制能力
-    min_pos = MIN(min_pos,_curr_distance); 
-
-    float scaler = abs(curr_distance) * 0.2;
-    pos_pid_control_ais.set_scaler_I(scaler > 1 ? 1 : (scaler < 0.2 ? 0.2 : scaler));
-
-    float _pos_out = pos_pid_control_ais.get_pid(target_distance_error,1);
-
-    pos_out = lowPassFilter(_pos_out,pos_out,0.1);
-
-    if((pos_out > 0 && target_distance_error < 0 )|| (pos_out < 0 && target_distance_error > 0 ))
-    {
-        pos_pid_control_ais.overshoot_scaler_I(0.01);
-    }
-
-    *speed_out = pos_out + target_speed * 0.2;
-    
-#ifdef DEBUG_CONTROL_AIS_DATA
-    Vector2f groundspeed = ahrs.groundspeed_vector(); //获取水平速度
-    DBGF("ais: as:%f gs:%f so:%f ",airspeed->get_airspeed(),groundspeed.length(),*speed_out);
-    DBGF("control:  pe: %f pc: %f pm: %f pt: %f", target_distance_error,curr_distance,min_pos,target_distance_control_new);
-#endif 
     return SB_FOLLOW_OK;
 }
 int32_t SB_Follow::turn_compensation_control(void)
@@ -360,98 +278,6 @@ int32_t SB_Follow::turn_compensation_control(void)
     #endif
 #endif
     return trun_angle_roll;
-}
-/************************队形部分******************************/
-uint8_t SB_Follow::formation_position_generation(uint8_t curr_sysid_x, uint8_t team_mode, Location* target, int16_t target_yaw)
-{
-    if(curr_sysid_x == 0 && team_mode >= MODE_FOLLOW_MAX && target == nullptr && target_yaw < 0){
-        error_num_type = FORMATION_ERROR;
-        return FORMATION_ERROR;
-    }
-    if(team_mode != MANUAL_MODE)
-        line_formation(0,target,target_yaw,target_distance_control); //为了补偿掉PID控制器的偏移
-
-    switch (team_mode){
-    case LINE_MODE:
-        line_formation(curr_sysid_x,target,target_yaw,_off_y);
-        break;
-    case TRIANGLE_MODE:
-        triangle_formation(curr_sysid_x,target,target_yaw,_off_x,_off_y);
-        break;
-    case FUNNEL_MODE:
-        funnel_formation(curr_sysid_x,target,target_yaw,_off_x,_off_y);
-        break;
-    case MANUAL_MODE:
-        manual_formation(curr_sysid_x,target,target_yaw,1,1);
-    default :
-        break;
-    }
-    //更新游荡点盘旋距离
-    wander_radius = (target_y_distance > 0 ? 0 : -target_y_distance) + target_offset_distance * 2;
-
- #ifdef DEBUG_FORM_DATA
-    DBGF("form: w:%f x:%f y:%f",wander_radius,target_x_distance,target_y_distance);
- #endif   
-    return SB_FOLLOW_OK;
-}
-
-void SB_Follow::line_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float interval_distance)
-{
-    /* 屁股尾随 */
-    target_y_distance = -1 * (sys_id - 1) * interval_distance;
-    
-    target->offset_bearing((ftype)target_yaw,target_y_distance);
-    
-}
-void SB_Follow::triangle_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance)
-{
-    /*            1
-            2           3    
-        4         5         6    */
-    int16_t r = ceilF(((sqrtf(8 * sys_id + 1) - 1) * 0.5));
-    int16_t j = sys_id - (r -1) * r * 0.5;
-    int16_t x = (j - (r + 1) * 0.5) * 2;
-    int16_t y = r - 1 ;
-    
-    target_x_distance = x * X_interval_distance;
-    target_y_distance = -1 * y * Y_interval_distance;
-
-    target->offset_bearing((ftype)target_yaw,target_y_distance);
-    target->offset_bearing((ftype)(wrap_360(target_yaw + 90)),target_x_distance);
-
-    // gcs().send_text(MAV_SEVERITY_INFO,"x %d y %d",x,y);
-}
-
-void SB_Follow::funnel_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance)
-{   
-    /*            1
-            2           3    
-        4                   5    */
-    
-    target_x_distance = ((sys_id % 2) ? 1 : -1) * (int)((sys_id) * 0.5) * X_interval_distance;
-    target_y_distance = (int)(-1 * (sys_id) * 0.5) * Y_interval_distance;
-
-    target->offset_bearing((ftype)target_yaw,target_y_distance);
-    target->offset_bearing((ftype)(wrap_360(target_yaw + 90)),target_x_distance);
-
-    // gcs().send_text(MAV_SEVERITY_INFO,"x %f y %f",target_x_distance,target_y_distance);
-    // float target_y_distance = 
-}
-void  SB_Follow::manual_formation(uint8_t sys_id, Location* target, int16_t target_yaw, float X_interval_distance, float Y_interval_distance)
-{
-    float RC_PIATH_K = 0.05, RC_ROLL_K = 0.05;
-    
-    if(yaw_input > 0.1 || yaw_input < -0.1)
-        target_x_distance += yaw_input * RC_ROLL_K * X_interval_distance;
-    if(throttle_input > 0.2 || throttle_input < -0.2)
-        target_y_distance += throttle_input * RC_PIATH_K * Y_interval_distance;
-    
-    target_x_distance = constrain_float(target_x_distance,-150, 150);
-    target_y_distance = constrain_float(target_y_distance,-150, 150);
-
-    target->offset_bearing((ftype)target_yaw,target_y_distance);
-    target->offset_bearing((ftype)(wrap_360(target_yaw + 90)),target_x_distance);
-    // gcs().send_text(MAV_SEVERITY_INFO,"x %f y %f",target_x_distance,target_y_distance);
 }
 /************************功能函数******************************/
 float SB_Follow::lowPassFilter(float input, float lastValue, float alpha) {
@@ -486,7 +312,8 @@ uint8_t SB_Follow:: sb_alter_xyoff(uint8_t _x_off,uint8_t _y_off)
 uint8_t SB_Follow::sb_alter_from_mode(uint8_t sb_alter_from_mode)
 {
     if(sb_alter_from_mode != _from_mode){
-         AP_Param::set_and_save_by_name("SBF_FMODE",sb_alter_from_mode);
+        from_mode_old = _from_mode;
+        AP_Param::set_and_save_by_name("SBF_FMODE",sb_alter_from_mode);
     }
     
     return SB_FOLLOW_OK;
@@ -512,8 +339,8 @@ void SB_Follow::put_error_num(void)
     case LOC_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"LOC_ERROR");
         break;
-    case TARGET_LOC_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_LOC_ERROR");
+    case TARGET_ELRS_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_ELRS_ERROR");
         break;
     case CONTROL_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"CONTROL_ERROR");
@@ -525,11 +352,62 @@ void SB_Follow::put_error_num(void)
     case FILTER_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"FILTER_ERROR");
         break;
+    case ELRS_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"ELRS_ERROR");
+        break;
+    case TARGET_POS_TIMEOUT:
+        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_POS_TIMEOUT");
+        break;    
     /****************警告********************/
     case ALT_WAIN:
-        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
+        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING %ld",target_loc.alt);
         break;
     default:
         break;
     }
+}
+
+
+void SB_Follow::ekf_new_updata()
+{
+    static uint32_t lat_time;
+    const AP_InertialSensor &ins = AP::ins();
+    const Compass &compass = AP::compass();
+    Vector3f accel_V = ins.get_accel();
+    Vector3f gyro_V = ins.get_gyro();
+    Vector3f mag_V = compass.get_field(1);
+    float accel[3],gyro[3],mag[3];
+
+    accel[0] = accel_V.x ;
+    accel[1] = accel_V.y ;
+    accel[2] = accel_V.z ;
+
+    gyro[0] = gyro_V.x;
+    gyro[1] = gyro_V.y;
+    gyro[2] = gyro_V.z;
+
+    mag[0] = mag_V.x;
+    mag[1] = mag_V.y;
+    mag[2] = mag_V.z;
+
+
+    ekf_predict(ekf, gyro, (AP_HAL::millis() - lat_time)*0.001);
+    ekf_update(ekf, accel);
+
+
+
+    float roll,pitch,yaw;
+    quat_to_euler_zyx(ekf.x,&roll,&pitch,&yaw); 
+    
+    // 旋转补偿：  
+    float sx = -sinf(pitch)*mag[0] + cosf(pitch)*mag[2];
+    float sy =  cosf(roll)*mag[1] + sinf(roll)*(cosf(pitch)*mag[0] + sinf(pitch)*mag[2]);
+    float z_yaw = atan2f(-sy, sx);  // 得到磁航向
+
+    yawkf_update(&yawkf, z_yaw);
+    // float yaw_fused = yawkf.x[0];
+    // DBGF("accel %f %f %f",accel[0],accel[1],accel[2]);
+    // DBGF("roll %f pitch %f yaw %f",roll * RAD_TO_DEG,pitch * RAD_TO_DEG,yaw * RAD_TO_DEG);
+    Log_Write_EKF_data(AP_HAL::micros64(),pitch * RAD_TO_DEG, roll * RAD_TO_DEG, yaw * RAD_TO_DEG);
+    lat_time = AP_HAL::millis();
 }

@@ -161,6 +161,7 @@ typedef struct PACKED {
     int32_t target_sight_yaw;               //目标基于视线的航向
     int32_t target_bearing_yaw;             //目标前置角
     int32_t target_clip_yaw;                //目标夹角
+    uint8_t error_num_type;                 //错误码
 } msp_radar_pos_message_t;
 
 uint8_t msp_serial_checksum_buf(uint8_t checksum, const uint8_t *data, uint32_t len);

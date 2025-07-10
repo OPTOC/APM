@@ -4,7 +4,7 @@
 
 #if !DEBUG_SIM_GPS || 1
 
-#define LOG_SB_MSG  LOG_SB_CONTROL_MSG, LOG_SB_TARGET_DATA, LOG_SB_PID_DATA,
+#define LOG_SB_MSG  LOG_SB_CONTROL_MSG, LOG_SB_TARGET_DATA, LOG_SB_PID_DATA, LOG_SB_EKF_DATA,
 #include <AP_Logger/LogStructure.h>
 
 
@@ -49,6 +49,13 @@ struct PACKED log_sb_pid_data { //新增记录log
     float pos_i;
     float pos_d;
 };
+struct PACKED log_sb_ekf_data { //新增记录log
+    LOG_PACKET_HEADER;
+    uint64_t time_us;
+    float pitch;
+    float roll;
+    float yaw;
+};
 
 #define LOG_STRUCTURE_SB_FOLLOW                                         \
     { LOG_SB_CONTROL_MSG, sizeof(log_sb_control), \
@@ -56,7 +63,9 @@ struct PACKED log_sb_pid_data { //新增记录log
     { LOG_SB_TARGET_DATA, sizeof(log_sb_target_data), \
     "SBT",   "QHHIiiiiifhhfH", "TimeUS,Rtc,Rftc,RLos,Tlat,Tlng,Talt,Flat,Flng,TSp,TCY,TGY,Tfd,er", "s-------------", "F-------------", false },  /*记录雷达获取目标数据*/ \
     { LOG_SB_PID_DATA, sizeof(log_sb_pid_data), \
-    "SBP",   "Qffffff", "TimeUS,SP,SI,SD,PP,PI,PD", "s------", "F------", true }, /*记录油门控制数据*/  
+    "SBP",   "Qffffff", "TimeUS,SP,SI,SD,PP,PI,PD", "s------", "F------", true },   \
+    { LOG_SB_EKF_DATA, sizeof(log_sb_ekf_data), \
+    "SBKF",   "Qfff", "TimeUS,pitch,roll,yaw", "s---", "F---", true },  
 #else
 
 #define LOG_SB_MSG

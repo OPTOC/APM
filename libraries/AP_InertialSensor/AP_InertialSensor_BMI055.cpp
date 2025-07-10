@@ -255,6 +255,7 @@ void AP_InertialSensor_BMI055::read_fifo_accel(void)
     }
     
     uint8_t data[6*num_frames];
+    //读取寄存器存放的数据
     if (!dev_accel->read_registers(REGA_FIFO_DATA, data, num_frames*6)) {
         _inc_accel_error_count(accel_instance);
         return;

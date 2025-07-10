@@ -14,6 +14,8 @@
 
 #define SB_OSD_ENABLED 1
 
+#define DEBUG_OSD 0
+
 #if SB_OSD_ENABLED
 
 #define DEBUG_SIM 0 //辅助功能
@@ -32,14 +34,18 @@ public:
     AP_Int8  _mode;             // 模式
     AP_Int8  _yaw_fix;          //相机偏角修正
     AP_Float coke;              //焦距
-    AP_Int32  _a;               // 加速度，消除畸变误差使用
+    AP_Int32  _a_x;               // 加速度，消除畸变误差使用
+    AP_Int32  _a_y;               // 加速度，消除畸变误差使用
+    AP_Int32  _a_z;               // 加速度，消除畸变误差使用
     AP_Float _dimension;        //传感器尺寸
     AP_Float _scale;            //传感器比例 16:9  4:3
+    AP_Int8 screen_x;                   //显示器屏幕大小
+    AP_Int8 screen_y;                   //显示器屏幕大小
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
-    float MSL;          //离地高度
+    float MSL;                  //离地高度 m
     //目标数据
     Location target_loc;            //目标位置
     float target_speed;             //目标速度
@@ -73,7 +79,7 @@ public:
         LOC_ERROR       = 11, //定位异常
 
         /****************集群部分****************/
-        TARGET_LOC_ERROR = 21,      //目标定位获取错误
+        TARGET_ELRS_ERROR = 21,      //目标定位获取错误
     };
 
     
@@ -91,6 +97,8 @@ public:
     //数据更新
     void target_status_data_update();
 
+    //
+    void set_coordinate(Location& loc);
 };
 
 namespace AP {

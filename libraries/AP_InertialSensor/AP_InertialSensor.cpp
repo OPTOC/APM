@@ -1823,6 +1823,7 @@ void AP_InertialSensor::update(void)
             _delta_velocity_valid[i] = false;
             _delta_angle_valid[i] = false;
         }
+        //该地方就是IMU数据更新
         for (uint8_t i=0; i<_backend_count; i++) {
             _backends[i]->update();
         }
