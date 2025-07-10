@@ -14,7 +14,7 @@ const AP_Param::GroupInfo SB_OSD::var_info[] = {
 
     AP_GROUPINFO("_A_Y", 4, SB_OSD, _a_y,  0),
 
-    AP_GROUPINFO("_A_Z", 5, SB_OSD, _a_z,  6),
+    AP_GROUPINFO("_A_Z", 5, SB_OSD, _a_z,  0),
 
     AP_GROUPINFO("_DIME", 6, SB_OSD, _dimension,  0.37037), 
 

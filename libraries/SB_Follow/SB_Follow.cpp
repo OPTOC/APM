@@ -360,7 +360,7 @@ void SB_Follow::put_error_num(void)
         break;    
     /****************警告********************/
     case ALT_WAIN:
-        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING %ld",target_loc.alt);
+        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
         break;
     case ALT_DIS_EXCEED:
         gcs().send_text(MAV_SEVERITY_INFO,"ALT_DIS_EXCEED");
