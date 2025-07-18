@@ -179,11 +179,23 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     // float target_distance_error = curr_distance - target_distance_control_new;
     float target_distance_error = elrs_target_dist_error;
     // DBGF("T_dis %f ", target_distance_error);
+
+    //近距离的时候要缩小I的总量，防止超调
+    if(target_distance_error < 40)
+    {
+        float scaler_i = target_distance_error * 0.025;
+
+        scaler_i = constrain_float(scaler_i,0.15f,1.0f);
+
+        pos_pid_control.set_scaler_I( scaler_i);
+    }
+    
     float _pos_out = pos_pid_control.get_pid(target_distance_error,1);
 
     pos_out = lowPassFilter(_pos_out,pos_out,0.1);
 
     pos_out = constrain_float(pos_out,-25.0f,25.0f);
+
     if((pos_out > 0 && target_distance_error < 0 )|| (pos_out < 0 && target_distance_error > 0 ))
     {
         pos_pid_control.overshoot_scaler_I(0.03);
@@ -206,6 +218,16 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     int16_t target_bearing_yaw_symbol = abs(wrap_180(ahrs.roll_sensor * 0.01));
 
+//近距离的时候要缩小I的总量，防止超调
+    if(target_distance_error < 40)
+    {
+        float scaler_i = target_distance_error * 0.025;
+
+        scaler_i = constrain_float(scaler_i,0.15f,1.0f);
+
+        speed_pid_control.set_scaler_I( scaler_i);
+    }
+    
     *speed_out = speed_pid_control.get_pid(curr_speed_error,1) * error_handling_coefficient;
     
     if((*speed_out > 0 && curr_speed_error < 0 )|| (*speed_out < 0 && curr_speed_error > 0 ))

@@ -35,7 +35,6 @@ struct PACKED log_sb_target_data { //新增记录log
     float   target_speed;                   //目标速度
     int16_t target_compass_yaw;             //目标罗盘角度  0 ~ 360
     int16_t target_gps_yaw;                 //目标GPS角度   0 ~ 360
-    int16_t target_bearing_yaw;             //目标方位角度
     float Distance_from_target;             //与目标间的距离
     uint16_t error_num_type;                //错误码 
 };

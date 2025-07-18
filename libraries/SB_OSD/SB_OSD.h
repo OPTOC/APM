@@ -41,6 +41,8 @@ public:
     AP_Float _scale;            //传感器比例 16:9  4:3
     AP_Int8 screen_x;                   //显示器屏幕大小
     AP_Int8 screen_y;                   //显示器屏幕大小
+    AP_Int8 off_x;                      //X偏移
+    AP_Int8 off_y;                      //Y偏移
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     Location curr_loc;          //当前位置

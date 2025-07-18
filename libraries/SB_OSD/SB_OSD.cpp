@@ -26,6 +26,10 @@ const AP_Param::GroupInfo SB_OSD::var_info[] = {
 
     AP_GROUPINFO("SCRY", 10, SB_OSD, screen_y,  19), 
 
+    AP_GROUPINFO("OFFX", 11, SB_OSD, off_x,  0), 
+
+    AP_GROUPINFO("OFFY", 12, SB_OSD, off_y,  0), 
+
     AP_GROUPEND
 };
 
@@ -92,9 +96,9 @@ void SB_OSD::draw_radar_dynamic(int8_t& x, int8_t& y,bool& flicker)
     distance_share = target_loc.get_distance(curr_loc);
     
     //得出目标离自身相对坐标
-    float z_distance = distance_share * sinf(M_PI_2 - radians(angle_cd)) ;
-    float x_distance = distance_share * cosf(M_PI_2 - radians(angle_cd));
-    float y_distance = (- MSL - (float)(target_loc.alt) * 0.01);
+    float z_distance = distance_share * sinf(M_PI_2 - radians(angle_cd));
+    float x_distance = distance_share * cosf(M_PI_2 - radians(angle_cd)) + off_x;
+    float y_distance = (- MSL - (float)(target_loc.alt) * 0.01) + off_y;
 
     //使用非线性函数去消除简单边沿图像畸变带来的影响
     float k_x = abs(_a_x * 0.00000001* (float)(angle_cd) * (float)(angle_cd));
@@ -127,7 +131,7 @@ void SB_OSD::draw_radar_dynamic(int8_t& x, int8_t& y,bool& flicker)
                 y = (int8_t)(rint(y_Camera * Camera_parameter.Y_scale * 0.48));  
             } else {
                 flicker = true;
-                x =   -1 * (int8_t)(rint((x_Camera) / (x_Camera) *Camera_parameter.Osd_X_scale * 0.5));
+                x =   -1 * (int8_t)(rint((x_Camera) / fabsf(x_Camera) * Camera_parameter.Osd_X_scale * 0.5));
                 y = -(int8_t)(rint(y_Camera * Camera_parameter.Y_scale * 0.48));  
             }
             
