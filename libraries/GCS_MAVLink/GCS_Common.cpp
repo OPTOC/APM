@@ -4353,7 +4353,7 @@ void GCS_MAVLINK::handle_send_autopilot_version(const mavlink_message_t &msg)
     send_message(MSG_AUTOPILOT_VERSION);
 }
 #endif
-
+// 发送飞控 板级 chois 固件灯信息
 void GCS_MAVLINK::send_banner()
 {
     // mark the firmware version in the tlog

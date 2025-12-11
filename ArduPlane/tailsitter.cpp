@@ -326,6 +326,7 @@ void Tailsitter::output(void)
                 // override AP_MotorsTailsitter throttles during back transition
 
                 // apply PWM min and MAX to throttle left and right, just as via AP_Motors
+                // 直接读取PWM数据作用到左右油门通道上
                 uint16_t throttle_pwm = motors->get_pwm_output_min() + (motors->get_pwm_output_max() - motors->get_pwm_output_min()) * throttle;
                 SRV_Channels::set_output_pwm(SRV_Channel::k_throttleLeft, throttle_pwm);
                 SRV_Channels::set_output_pwm(SRV_Channel::k_throttleRight, throttle_pwm);

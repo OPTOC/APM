@@ -549,12 +549,12 @@ void NavEKF3_core::SelectVelPosFusion()
         velPosObs[2] = extNavVelDelayed.vel.z;
     }
 #endif
-
+    // 如果GPS存在YAW数据源，是否利用其数据源来调整航向角
     // we have GPS data to fuse and a request to align the yaw using the GPS course
     if (gpsYawResetRequest) {
         realignYawGPS(false);
     }
-
+    // 选择进行融合的高度数据源
     // Select height data to be fused from the available baro, range finder and GPS sources
     selectHeightForFusion();
 
@@ -622,7 +622,7 @@ void NavEKF3_core::SelectVelPosFusion()
             velPosObs[4] = lastKnownPositionNE.y;
         }
     }
-
+    // 进行融合
     // perform fusion
     if (fuseVelData || fusePosData || fuseHgtData) {
         FuseVelPosNED();
@@ -979,10 +979,10 @@ void NavEKF3_core::FuseVelPosNED()
                 }
 
                 // calculate the Kalman gain and calculate innovation variances
-                varInnovVelPos[obsIndex] = P[stateIndex][stateIndex] + R_OBS[obsIndex];
-                SK = 1.0f/varInnovVelPos[obsIndex];
+                varInnovVelPos[obsIndex] = P[stateIndex][stateIndex] + R_OBS[obsIndex];     // H*P*H^T + R
+                SK = 1.0f/varInnovVelPos[obsIndex];                                         // 1/(H*P*H^T + R)
                 for (uint8_t i= 0; i<=9; i++) {
-                    Kfusion[i] = P[i][stateIndex]*SK;
+                    Kfusion[i] = P[i][stateIndex]*SK;                                       // P*H^T/(H*P*H^T + R) 
                 }
 
                 // inhibit delta angle bias state estimation by setting Kalman gains to zero
@@ -1131,6 +1131,7 @@ void NavEKF3_core::selectHeightForFusion()
     // the corrected reading is the reading that would have been taken if the sensor was
     // co-located with the IMU
     const auto *_rng = dal.rangefinder();
+    // 存在测距模块、并且有测距数据
     if (_rng && rangeDataToFuse) {
         auto *sensor = _rng->get_backend(rangeDataDelayed.sensor_idx);
         if (sensor != nullptr) {
@@ -1150,7 +1151,7 @@ void NavEKF3_core::selectHeightForFusion()
 #if EK3_FEATURE_EXTERNAL_NAV
     const bool extNavDataIsFresh = (imuSampleTime_ms - extNavMeasTime_ms < 500);
 #endif
-    // select height source
+    // select height source  选择高度源
     if ((frontend->sources.getPosZSource() == AP_NavEKF_Source::SourceZ::NONE)) {
         // user has specified no height sensor
         activeHgtSource = AP_NavEKF_Source::SourceZ::NONE;
@@ -1208,7 +1209,7 @@ void NavEKF3_core::selectHeightForFusion()
         activeHgtSource = AP_NavEKF_Source::SourceZ::EXTNAV;
 #endif
     }
-
+    // 检测高度数据是否存在问题
     // Use Baro alt as a fallback if we lose range finder, GPS, external nav or Beacon
     bool lostRngHgt = ((activeHgtSource == AP_NavEKF_Source::SourceZ::RANGEFINDER) && !rangeFinderDataIsFresh);
     bool lostGpsHgt = ((activeHgtSource == AP_NavEKF_Source::SourceZ::GPS) && ((imuSampleTime_ms - lastTimeGpsReceived_ms) > 2000 || !gpsAccuracyGoodForAltitude));
@@ -1265,6 +1266,7 @@ void NavEKF3_core::selectHeightForFusion()
         fuseHgtData = true;
     } else
 #endif // EK3_FEATURE_EXTERNAL_NAV
+        // 校准测距仪高度数据
         if (rangeDataToFuse && (activeHgtSource == AP_NavEKF_Source::SourceZ::RANGEFINDER)) {
         // using range finder data
         // correct for tilt using a flat earth model
@@ -1334,6 +1336,7 @@ void NavEKF3_core::selectHeightForFusion()
     }
 
     // detect changes in source and reset height
+    // 初次选择或者切换数据源的时候，要复位高度值
     if ((activeHgtSource != prevHgtSource) && fuseHgtData) {
         prevHgtSource = activeHgtSource;
         ResetPositionD(-hgtMea);
@@ -1341,6 +1344,7 @@ void NavEKF3_core::selectHeightForFusion()
 
     // If we haven't fused height data for a while or have bad IMU data, then declare the height data as being timed out
     // set height timeout period based on whether we have vertical GPS velocity available to constrain drift
+    // 当IMU数据不准确、且其他数据源存在异常、GPS高度源数据可用的时候，将利用GPS数据进行修正，来防止高度漂移
     hgtRetryTime_ms = ((useGpsVertVel || useExtNavVel) && !velTimeout) ? frontend->hgtRetryTimeMode0_ms : frontend->hgtRetryTimeMode12_ms;
     if (imuSampleTime_ms - lastHgtPassTime_ms > hgtRetryTime_ms ||
         (badIMUdata &&

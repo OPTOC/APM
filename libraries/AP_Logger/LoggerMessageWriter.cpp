@@ -290,6 +290,7 @@ void LoggerMessageWriter_WriteSysInfo::process() {
             return; // call me again
         }
 #else
+        // 写入固件版本信息
         if (! _logger_backend->Write_Message(fwver.fw_string)) {
             return; // call me again
         }
