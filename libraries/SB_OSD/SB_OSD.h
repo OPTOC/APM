@@ -78,10 +78,10 @@ public:
     enum Error_num
     {
         SB_FOLLOW_OK    = 0,  //无异常
-        LOC_ERROR       = 11, //定位异常
+        CURR_POS_ERROR       = 11, //定位异常
 
         /****************集群部分****************/
-        TARGET_ELRS_ERROR = 21,      //目标定位获取错误
+        LEADER_FORMATION_BOARD_ERROR = 21,      //目标定位获取错误
     };
 
     

@@ -42,7 +42,7 @@ void Plane::sb_follow_update()
 
     Vector2f groundspeed = AP::ahrs().groundspeed_vector();//获取水平速度
     if(AP_Notify::flags.armed && plane.control_mode->mode_number() == Mode::Number::FLY_BY_WIRE_A\
-     && groundspeed.length() > 14 && plane.sb_follow.curr_sysid != 1 && debug_sim_type == 2)
+     && groundspeed.length() > 14 && plane.sb_follow._follow_id != 1 && debug_sim_type == 2)
         plane.set_mode(Mode::Number::GUIDED, ModeReason::RC_COMMAND); 
     
     if(AP_Notify::flags.armed && debug_sim_type == 0)

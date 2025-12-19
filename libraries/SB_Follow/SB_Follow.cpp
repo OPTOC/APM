@@ -6,32 +6,34 @@ SB_Follow *SB_Follow::_singleton;
 //准备参数  记得参数名字不能太长，有字符限制
 const AP_Param::GroupInfo SB_Follow::var_info[] = {
 
-    AP_GROUPINFO("FMODE", 1, SB_Follow, _from_mode, 1),
+    AP_GROUPINFO("ID", 1, SB_Follow, _follow_id, 1),
 
-    AP_GROUPINFO("ADIFF", 2, SB_Follow, _alt_diff,  -10),
+    AP_GROUPINFO("FMODE", 2, SB_Follow, _from_mode, 1),
 
-    AP_GROUPINFO("OFFX", 3, SB_Follow, _off_x,  20),
+    AP_GROUPINFO("ADIFF", 3, SB_Follow, _alt_diff,  -10),
 
-    AP_GROUPINFO("OFFY", 4, SB_Follow, _off_y,  20), 
+    AP_GROUPINFO("OFFX", 4, SB_Follow, _off_x,  20),
 
-    AP_GROUPINFO("MALT", 5, SB_Follow, _min_alt,  50), 
+    AP_GROUPINFO("OFFY", 5, SB_Follow, _off_y,  20), 
 
-    AP_GROUPINFO("PPV", 6, SB_Follow, _par_pro_vel,  0.0), 
+    AP_GROUPINFO("MALT", 6, SB_Follow, _min_alt,  50), 
 
-    AP_GROUPINFO("FILT", 7, SB_Follow, _filt_factor,  5), 
+    AP_GROUPINFO("PPV", 7, SB_Follow, _par_pro_vel,  0.0), 
+
+    AP_GROUPINFO("FILT", 8, SB_Follow, _filt_factor,  5), 
 
     AP_GROUPEND
 };
 
-SB_Follow::SB_Follow(const AP_FixedWing &parms,const int16_t &sysid_in)
+SB_Follow::SB_Follow(const AP_FixedWing &parms)
 :aparm(parms)
-,curr_sysid(sysid_in)
 {
+
     _singleton = this;
     AP_Param::setup_object_defaults(this, var_info); //设置参数   
-    ekf_init(ekf);
+    // ekf_init(ekf);
     
-    yawkf_init(&yawkf, 0.02);
+    // yawkf_init(&yawkf, 0.02);
 }
 
 SB_Follow::~SB_Follow()
@@ -107,7 +109,7 @@ void SB_Follow::target_status_data_update()
         error_num_type = ap_radar->get_peer(id).error_num_type;
         time_cycle = AP_HAL::millis();
     }else{
-        error_num_type  =  ELRS_ERROR;
+        error_num_type  =  CURR_FORMATION_BOARD_ERROR;
         goto data_error;
     }
 #ifdef DEBUG_TARGET_DATA
@@ -308,8 +310,8 @@ float SB_Follow::lowPassFilter(float input, float lastValue, float alpha) {
 
 uint8_t SB_Follow::sb_alter_sysid(uint8_t radar_sysid)
 {
-    if(radar_sysid !=0 && radar_sysid != curr_sysid){
-        AP_Param::set_and_save_by_name("SYSID_THISMAV",radar_sysid);
+    if(radar_sysid !=0 && radar_sysid != _follow_id){
+        AP_Param::set_and_save_by_name("SBF_ID",radar_sysid);
     }
     
     return SB_FOLLOW_OK;
@@ -358,11 +360,11 @@ void SB_Follow::put_error_num(void)
     case CURR_IS_HOST:
         break;
     /****************错误********************/
-    case LOC_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"LOC_ERROR");
+    case CURR_POS_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"CURR_POS_ERROR");
         break;
-    case TARGET_ELRS_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_ELRS_ERROR");
+    case LEADER_FORMATION_BOARD_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"LEADER_FORMATION_BOARD_ERROR");
         break;
     case CONTROL_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"CONTROL_ERROR");
@@ -374,18 +376,18 @@ void SB_Follow::put_error_num(void)
     case FILTER_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"FILTER_ERROR");
         break;
-    case ELRS_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"ELRS_ERROR");
+    case CURR_FORMATION_BOARD_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"CURR_FORMATION_BOARD_ERROR");
         break;
-    case TARGET_POS_TIMEOUT:
-        gcs().send_text(MAV_SEVERITY_INFO,"TARGET_POS_TIMEOUT");
+    case LEADER_POS_TIMEOUT: // 长机目标位置超时
+        gcs().send_text(MAV_SEVERITY_INFO,"LEADER_POS_TIMEOUT");
         break;    
     /****************警告********************/
     case ALT_WAIN:
         gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
         break;
-    case ALT_DIS_EXCEED:
-        gcs().send_text(MAV_SEVERITY_INFO,"ALT_DIS_EXCEED");
+    case HOME_DIS_EXCEED:
+        gcs().send_text(MAV_SEVERITY_INFO,"HOME_DIS_EXCEED");
         break;
     default:
         break;

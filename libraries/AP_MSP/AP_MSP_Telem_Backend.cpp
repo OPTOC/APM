@@ -704,7 +704,7 @@ MSPCommandResult AP_MSP_Telem_Backend::msp_process_out_elrs_data(sbuf_t *dst)
         int32_t home_lat;        // home经度
         int32_t home_lon;        // home纬度
     } elrs_data {
-        sysid : (uint8_t)(sb_follow->curr_sysid),                           //发送ID和队形模式
+        sysid : (uint8_t)(sb_follow->_follow_id),                           //发送ID和队形模式
         off_alt : (int8_t)(sb_follow->_alt_diff),                           //发送高度差
         interval : interval,                                                //发送x偏移
         from_mode : (uint8_t)(sb_follow->_from_mode),

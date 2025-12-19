@@ -47,6 +47,7 @@ public:
     //参数
     static const struct AP_Param::GroupInfo var_info[];
 
+    AP_Int8  _follow_id;                //跟机ID    
     AP_Int8  _from_mode;                // 队形模式 参数
     AP_Int8  _alt_diff;                 //目标高度差
     AP_Int8  _off_x;                    //队形x水平差距
@@ -58,7 +59,6 @@ public:
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
     AP_Airspeed *airspeed = AP::airspeed(); //获取空速
-    const int16_t &curr_sysid; //系统ID
     const AP_FixedWing &aparm;  //获取飞控参数
     uint8_t fiy_mode;           //获取当前模式
     bool curr_armed;            //是否解锁
@@ -124,16 +124,16 @@ public:
         SB_FOLLOW_OK    = 0,  //无异常
         CURR_IS_HOST    = 1,  //是主机
         
-        LOC_ERROR       = 31, //定位异常
-        TARGET_ELRS_ERROR = 32,      //目标定位获取错误
+        CURR_POS_ERROR       = 31, //定位异常
+        LEADER_FORMATION_BOARD_ERROR = 32,      //目标定位获取错误
         CONTROL_ERROR = 33,         //控制错误
         FORMATION_ERROR = 34,       //队形错误
         FILTER_ERROR    = 35,       //滤波错误
-        ELRS_ERROR      = 36,  //ELRS错误
-        TARGET_POS_TIMEOUT = 37,     //目标位置超时
+        CURR_FORMATION_BOARD_ERROR      = 36,       //ELRS错误
+        LEADER_POS_TIMEOUT = 37,     //目标位置超时
 
         ALT_WAIN = 11,         //高度异常
-        ALT_DIS_EXCEED = 12,   //离家距离超出
+        HOME_DIS_EXCEED = 12,   //离家距离超出
 
         CLOSE_FUNCTION = 100, //关闭该功能
     };
@@ -150,7 +150,7 @@ public:
 
 
 public:
-    SB_Follow(const AP_FixedWing &parms,const int16_t &sysid_in);
+    SB_Follow(const AP_FixedWing &parms);
     ~SB_Follow();
 
     //获取单例
@@ -177,8 +177,8 @@ public:
     //错误码打印
     void put_error_num(void);
     //
-    EKF_t ekf;
-    YawKF_t yawkf;
+    // EKF_t ekf;
+    // YawKF_t yawkf;
     void ekf_new_updata(void);
     /****************************日志*********************************/
     void Wrire_SB(void);
