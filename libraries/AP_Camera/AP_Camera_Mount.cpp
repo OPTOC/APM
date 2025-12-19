@@ -59,7 +59,7 @@ bool AP_Camera_Mount::set_tracking(TrackingType tracking_type, const Vector2f& p
     return false;
 }
 
-
+#if AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
 // set camera lens as a value from 0 to 5
 bool AP_Camera_Mount::set_lens(uint8_t lens)
 {
@@ -69,7 +69,9 @@ bool AP_Camera_Mount::set_lens(uint8_t lens)
     }
     return false;
 }
+#endif
 
+#if AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
 // set_camera_source is functionally the same as set_lens except primary and secondary lenses are specified by type
 bool AP_Camera_Mount::set_camera_source(AP_Camera::CameraSource primary_source, AP_Camera::CameraSource secondary_source)
 {
@@ -81,6 +83,7 @@ bool AP_Camera_Mount::set_camera_source(AP_Camera::CameraSource primary_source, 
 #endif
     return false;
 }
+#endif
 
 // send camera information message to GCS
 void AP_Camera_Mount::send_camera_information(mavlink_channel_t chan) const
