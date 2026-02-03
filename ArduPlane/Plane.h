@@ -220,6 +220,7 @@ private:
     AP_L1_Control L1_controller{ahrs, &TECS_controller};
 
     // Attitude to servo controllers
+    // PID控制器
     AP_RollController rollController{aparm};
     AP_PitchController pitchController{aparm};
     AP_YawController yawController{aparm};
@@ -1175,7 +1176,14 @@ private:
     void set_rudder_offset(float rudder_pct, bool run_yaw_rate_controller) override;
     bool nav_scripting_enable(uint8_t mode) override;
 #endif
- 
+
+    // Parameter masking and grouping API
+    void parm_masking_init();
+    bool parm_masking_apply_group(uint8_t group_id);
+    bool parm_masking_set_group(const char* group_name);
+    void parm_masking_list_groups();
+    const char* get_param_group_name(uint8_t group_id);
+
     enum Failsafe_Action {
         Failsafe_Action_None      = 0,
         Failsafe_Action_RTL       = 1,

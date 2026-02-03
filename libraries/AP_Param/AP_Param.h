@@ -166,6 +166,7 @@
 #define ASCALAR(v, name, def)                { name, (const void *)&AP_PARAM_VEHICLE_NAME.aparm.v, {def_value : def},                   0,                                                  Parameters::k_param_ ## v,          AP_PARAM_VEHICLE_NAME.aparm.v.vtype }
 #define GGROUP(v, name, class)               { name, &AP_PARAM_VEHICLE_NAME.g.v,                   {group_info : class::var_info},      0,                                                  Parameters::k_param_ ## v,          AP_PARAM_GROUP }
 #define GOBJECT(v, name, class)              { name, (const void *)&AP_PARAM_VEHICLE_NAME.v,       {group_info : class::var_info},      0,                                                  Parameters::k_param_ ## v,          AP_PARAM_GROUP }
+#define GOBJECT_test(v, name, class)         { name, (const void *)&AP_PARAM_VEHICLE_NAME.v,       {group_info : class::var_info},      AP_PARAM_FLAG_HIDDEN,                               Parameters::k_param_ ## v,          AP_PARAM_GROUP }
 #define GOBJECTPTR(v, name, class)           { name, (const void *)&AP_PARAM_VEHICLE_NAME.v,       {group_info : class::var_info},      AP_PARAM_FLAG_POINTER,                              Parameters::k_param_ ## v,          AP_PARAM_GROUP }
 #define GOBJECTVARPTR(v, name, var_info_ptr) { name, (const void *)&AP_PARAM_VEHICLE_NAME.v,       {group_info_ptr : var_info_ptr},     AP_PARAM_FLAG_POINTER | AP_PARAM_FLAG_INFO_POINTER, Parameters::k_param_ ## v,          AP_PARAM_GROUP }
 #define GOBJECTN(v, pname, name, class)      { name, (const void *)&AP_PARAM_VEHICLE_NAME.v,       {group_info : class::var_info},      0,                                                  Parameters::k_param_ ## pname,      AP_PARAM_GROUP }
@@ -566,6 +567,19 @@ public:
     // check if a given frame type should be included
     static bool check_frame_type(uint16_t flags);
 
+    // Parameter group management for masking and configuration
+    static void set_param_group_id(uint8_t group_id) {
+        invalidate_count();
+        _param_group_id = group_id;
+    }
+
+    static uint8_t get_param_group_id(void) {
+        return _param_group_id;
+    }
+
+    // Check if parameter should be visible based on group ID
+    static bool check_param_group(uint16_t flags);
+
 #if AP_PARAM_KEY_DUMP
     /// print the value of all variables
     static void         show_all(AP_HAL::BetterStream *port, bool showKeyValues=false);
@@ -646,6 +660,7 @@ private:
     static const uint8_t        _sentinal_group = 0xFF;
 
     static uint16_t             _frame_type_flags;
+    static uint8_t              _param_group_id;  // Currently selected parameter group ID
 
     /*
       this is true if when scanning a defaults file we find all of the parameters

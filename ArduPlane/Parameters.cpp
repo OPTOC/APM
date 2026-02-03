@@ -816,8 +816,8 @@ const AP_Param::Info Plane::var_info[] = {
 
     // @Group: RLL
     // @Path: ../libraries/APM_Control/AP_RollController.cpp
-    GOBJECT(rollController,         "RLL",   AP_RollController),
-
+    // GOBJECT(rollController,         "RLL",   AP_RollController),
+    GOBJECT_test(rollController,         "RLL",   AP_RollController),
     // @Group: PTCH
     // @Path: ../libraries/APM_Control/AP_PitchController.cpp
     GOBJECT(pitchController,        "PTCH",  AP_PitchController),
