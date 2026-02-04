@@ -5,7 +5,7 @@
  *
  */
 
-const AP_Param::Info Plane::var_info[] = {
+AP_Param::Info Plane::var_info[] = {
     // @Param: FORMAT_VERSION
     // @DisplayName: Eeprom format version number
     // @Description: This value is incremented when changes are made to the eeprom format
@@ -816,8 +816,7 @@ const AP_Param::Info Plane::var_info[] = {
 
     // @Group: RLL
     // @Path: ../libraries/APM_Control/AP_RollController.cpp
-    // GOBJECT(rollController,         "RLL",   AP_RollController),
-    GOBJECT_test(rollController,         "RLL",   AP_RollController),
+    GOBJECT(rollController,         "RLL",   AP_RollController),
     // @Group: PTCH
     // @Path: ../libraries/APM_Control/AP_PitchController.cpp
     GOBJECT(pitchController,        "PTCH",  AP_PitchController),

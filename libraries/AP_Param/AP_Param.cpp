@@ -91,6 +91,7 @@ AP_Param *AP_Param::_singleton;
 // number of rows in the _var_info[] table
 uint16_t AP_Param::_num_vars;
 
+uint32_t param_masking_flag = 0;
 #if AP_PARAM_DYNAMIC_ENABLED
 uint16_t AP_Param::_num_vars_base;
 AP_Param::Info *AP_Param::_var_info_dynamic;
@@ -105,7 +106,7 @@ uint16_t AP_Param::_count_marker_done;
 HAL_Semaphore AP_Param::_count_sem;
 
 // storage and naming information about all types that can be saved
-const AP_Param::Info *AP_Param::_var_info;
+AP_Param::Info *AP_Param::_var_info;
 
 struct AP_Param::param_override *AP_Param::param_overrides;
 uint16_t AP_Param::param_overrides_len;
@@ -1515,9 +1516,22 @@ bool AP_Param::set_object_value(const void *object_pointer,
 void AP_Param::setup_sketch_defaults(void)
 {
     setup();
+    uint32_t param_mask_flag;
+    const AP_HAL::HAL& hal1 = AP_HAL::get_HAL();
+    hal1.storage->read_block(&param_mask_flag, 15360-4 , 4);
     for (uint16_t i=0; i<_num_vars; i++) {
-        const auto &info = var_info(i);
+        auto &info = var_info(i);
+        auto *info_1 = var_info(i,0);
         uint8_t type = info.type;
+        if(param_mask_flag == 3781)
+        {
+            param_masking_flag = 1;
+            if(coyi_param_masking_init(info.name))
+            {
+                (info_1->flags) |= AP_PARAM_FLAG_HIDDEN;
+            }
+        }
+
         if (type <= AP_PARAM_FLOAT) {
             ptrdiff_t base;
             if (get_base(info, base)) {

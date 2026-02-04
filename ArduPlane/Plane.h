@@ -798,7 +798,7 @@ private:
 #endif
 
     static const AP_Scheduler::Task scheduler_tasks[];
-    static const AP_Param::Info var_info[];
+    static AP_Param::Info var_info[];
 
     // time that rudder arming has been running
     uint32_t rudder_arm_timer;

@@ -270,10 +270,25 @@ void Plane::update_logging10(void)
  */
 void Plane::update_logging25(void)
 {
+    // extern uint32_t param_masking_flag;
+    static uint32_t shared_wirte,param_mask_flag;
+    if(channel_param_mask->get_radio_in() > 1500 && shared_wirte!= 3781){ 
+        shared_wirte = 3781;
+        hal.storage->write_block(15360-4, &shared_wirte, 4);
+        hal.storage->read_block(&param_mask_flag, 15360-4 , 4);
+        // gcs().send_text(MAV_SEVERITY_INFO, "control in write 3781 %ld",param_mask_flag);
+        gcs().send_text(MAV_SEVERITY_INFO, "Please restart to enable or disable the parameters");
+    } else if(channel_param_mask->get_radio_in() <= 1500 && shared_wirte != 0){
+        shared_wirte = 0;
+        hal.storage->write_block(15360-4, &shared_wirte, 4);
+        hal.storage->read_block(&param_mask_flag, 15360-4 , 4);
+        // gcs().send_text(MAV_SEVERITY_INFO, "control in no write 0 %ld",param_mask_flag);
+        gcs().send_text(MAV_SEVERITY_INFO, "Please restart to disable or disable the parameters");
+    }
 
     static uint32_t now = AP_HAL::millis();
     if( AP_HAL::millis() - now > 1000 ) {
-        gcs().send_text(MAV_SEVERITY_INFO, "control in: %d", channel_param_mask->get_radio_in());
+        // gcs().send_text(MAV_SEVERITY_INFO, "control in: %d %ld %ld", channel_param_mask->get_radio_in(),param_mask_flag,param_masking_flag);
        now = AP_HAL::millis();
     }
     // MASK_LOG_ATTITUDE_FULLRATE logs at 400Hz, MASK_LOG_ATTITUDE_FAST at 25Hz, MASK_LOG_ATTIUDE_MED logs at 10Hz

@@ -81,7 +81,7 @@ const StorageManager::StorageArea StorageManager::layout[STORAGE_NUM_AREAS] = {
 #endif
 #if STORAGE_NUM_AREAS == 11
     // optimised for lots of parameters for 15k boards with OSD
-    { StorageParam,    8192,  7168},
+    { StorageParam,    8192,  7168 - 4},
 #elif STORAGE_NUM_AREAS == 12
     // optimised for lots of parameters for 15k boards with OSD, plus room for CAN DNA
     { StorageParam,    8192,  6144},

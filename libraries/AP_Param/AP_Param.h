@@ -240,7 +240,7 @@ public:
     static bool setup();
 
     // constructor with var_info
-    AP_Param(const struct Info *info)
+    AP_Param(struct Info *info)
     {
         _var_info = info;
         uint16_t i;
@@ -808,7 +808,7 @@ private:
     static uint16_t             _count_marker;
     static uint16_t             _count_marker_done;
     static HAL_Semaphore        _count_sem;
-    static const struct Info *  _var_info;
+    static struct Info *  _var_info;
 
 #if AP_PARAM_DYNAMIC_ENABLED
     // allow for a dynamically allocated var table
@@ -817,11 +817,17 @@ private:
     static const struct AP_Param::Info &var_info(uint16_t i) {
         return i<_num_vars_base? _var_info[i] : _var_info_dynamic[i-_num_vars_base];
     }
+    static struct AP_Param::Info *var_info(uint16_t i,int s){
+        return i<_num_vars_base? (&_var_info[i]) : (&_var_info_dynamic[i-_num_vars_base]);
+    }
     static uint8_t _dynamic_table_sizes[AP_PARAM_MAX_DYNAMIC];
 #else
     // simple static var table in flash
     static const struct Info &var_info(uint16_t i) {
         return _var_info[i];
+    }
+    static struct AP_Param::Info *var_info(uint16_t i,int s){
+        return &_var_info[i];
     }
 #endif
 
@@ -1098,3 +1104,5 @@ public:
         AP_Int16::set(int16_t(v));
     }
 };
+
+bool coyi_param_masking_init(const char* name);

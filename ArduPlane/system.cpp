@@ -13,7 +13,6 @@ static void failsafe_check_static()
 {
     plane.failsafe_check();
 }
-
 void Plane::init_ardupilot()
 {
 
@@ -158,8 +157,6 @@ void Plane::init_ardupilot()
 #if AC_PRECLAND_ENABLED
     g2.precland.init(scheduler.get_loop_rate_hz());
 #endif
-
-    parm_masking_init();
 }
 
 //********************************************************************************
