@@ -270,6 +270,12 @@ void Plane::update_logging10(void)
  */
 void Plane::update_logging25(void)
 {
+
+    static uint32_t now = AP_HAL::millis();
+    if( AP_HAL::millis() - now > 1000 ) {
+        gcs().send_text(MAV_SEVERITY_INFO, "control in: %d", channel_param_mask->get_radio_in());
+       now = AP_HAL::millis();
+    }
     // MASK_LOG_ATTITUDE_FULLRATE logs at 400Hz, MASK_LOG_ATTITUDE_FAST at 25Hz, MASK_LOG_ATTIUDE_MED logs at 10Hz
     // highest rate selected wins
     bool log_faster = should_log(MASK_LOG_ATTITUDE_FULLRATE);

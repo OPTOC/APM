@@ -44,6 +44,9 @@ void Plane::set_control_channels(void)
     channel_flap     = rc().find_channel_for_option(RC_Channel::AUX_FUNC::FLAP);
     channel_airbrake = rc().find_channel_for_option(RC_Channel::AUX_FUNC::AIRBRAKE);
 
+    // 获取遥控器信号，用于开关参数隐藏
+    channel_param_mask = rc().find_channel_for_option(RC_Channel::AUX_FUNC::PARAM_MASK);
+    
 #if HAL_QUADPLANE_ENABLED
     // update manual forward throttle channel assignment
     quadplane.rc_fwd_thr_ch = rc().find_channel_for_option(RC_Channel::AUX_FUNC::FWD_THR);

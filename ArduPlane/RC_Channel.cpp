@@ -159,6 +159,7 @@ void RC_Channel_Plane::init_aux_function(const RC_Channel::aux_func_t ch_option,
     case AUX_FUNC::TAKEOFF:
     case AUX_FUNC::FBWA:
     case AUX_FUNC::AIRBRAKE:
+    case AUX_FUNC::PARAM_MASK:
 #if HAL_QUADPLANE_ENABLED
     case AUX_FUNC::QRTL:
     case AUX_FUNC::QSTABILIZE:
@@ -291,6 +292,7 @@ bool RC_Channel_Plane::do_aux_function(const aux_func_t ch_option, const AuxSwit
     case AUX_FUNC::FLAP:
     case AUX_FUNC::FBWA_TAILDRAGGER:
     case AUX_FUNC::AIRBRAKE:
+    case AUX_FUNC::PARAM_MASK:
         break; // input labels, nothing to do
 
 #if HAL_QUADPLANE_ENABLED

@@ -197,7 +197,7 @@ private:
     RC_Channel *channel_rudder;
     RC_Channel *channel_flap;
     RC_Channel *channel_airbrake;
-
+    RC_Channel *channel_param_mask;
 #if HAL_LOGGING_ENABLED
     AP_Logger logger;
 #endif
