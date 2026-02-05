@@ -817,9 +817,6 @@ private:
     static const struct AP_Param::Info &var_info(uint16_t i) {
         return i<_num_vars_base? _var_info[i] : _var_info_dynamic[i-_num_vars_base];
     }
-    static struct AP_Param::Info *var_info(uint16_t i,int s){
-        return i<_num_vars_base? (&_var_info[i]) : (&_var_info_dynamic[i-_num_vars_base]);
-    }
     static uint8_t _dynamic_table_sizes[AP_PARAM_MAX_DYNAMIC];
 #else
     // simple static var table in flash

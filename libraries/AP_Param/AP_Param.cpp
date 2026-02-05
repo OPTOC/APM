@@ -1521,26 +1521,21 @@ void AP_Param::setup_sketch_defaults(void)
     const AP_HAL::HAL& hal1 = AP_HAL::get_HAL();
     hal1.storage->read_block(&param_mask_flag, 15360-4 , 4);
     for (uint16_t i=0; i<_num_vars; i++) {
-        auto &info = var_info(i);
-        auto *info_1 = var_info(i,0);
+        auto &info = const_cast<Info&>(var_info(i));// 获取最顶层的信息
         uint8_t type = info.type;
 #if CONFIG_HAL_BOARD == HAL_BOARD_SITL
         if(1)
 #else 
-        if(param_mask_flag == 3781)
+        if(param_mask_flag == 0x45871236)
 #endif
         {
             param_masking_flag = 1;
             if(coyi_param_masking_init(info.name))
             {
-                (info_1->flags) |= AP_PARAM_FLAG_HIDDEN;
+                (info.flags) |= AP_PARAM_FLAG_HIDDEN;
             }
-            // 对组员进行屏蔽
+            // 对组员进行屏蔽如果不需要快速，可以开启该功能
             if(type == AP_PARAM_GROUP)
-            {
-
-            }
-            if(i == 126) // 对G2组员进行屏蔽 针对的是plane
             {
                 auto *group_info = const_cast<GroupInfo*>(get_group_info(info));
                 for (uint8_t j=0; group_info[j].type != AP_PARAM_NONE; j++)
@@ -1550,7 +1545,8 @@ void AP_Param::setup_sketch_defaults(void)
                         (group_info[j].flags) |= AP_PARAM_FLAG_HIDDEN;
                     }
                 }
-            }
+            } 
+            
         }
 
         if (type <= AP_PARAM_FLOAT) {
