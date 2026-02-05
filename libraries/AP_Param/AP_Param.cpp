@@ -1524,7 +1524,11 @@ void AP_Param::setup_sketch_defaults(void)
         auto &info = var_info(i);
         auto *info_1 = var_info(i,0);
         uint8_t type = info.type;
+#if CONFIG_HAL_BOARD == HAL_BOARD_SITL
+        if(1)
+#else 
         if(param_mask_flag == 3781)
+#endif
         {
             param_masking_flag = 1;
             if(coyi_param_masking_init(info.name))

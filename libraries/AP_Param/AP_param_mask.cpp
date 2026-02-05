@@ -19,34 +19,6 @@ static const char* param_mask_name[] = {
 
 // 跟踪数组中剩余的参数数量
 static uint8_t param_mask_count = sizeof(param_mask_name) / sizeof(char*);
-/**
- * 获取当前掩码数组中剩余的参数数量
- *
- * @return 剩余参数数量
- */
-uint8_t coyi_param_masking_get_count(void)
-{
-    return param_mask_count;
-}
-
-/**
- * 重置参数掩码数组（恢复到初始状态）
- */
-void coyi_param_masking_reset(void)
-{
-    param_mask_count = sizeof(param_mask_name) / sizeof(char*);
-}
-
-/**
- * 检查掩码数组是否为空
- *
- * @return true-数组为空，false-数组非空
- */
-bool coyi_param_masking_is_empty(void)
-{
-    return param_mask_count == 0;
-}
-
 
 /**
  * 检查参数名是否在掩码数组中
