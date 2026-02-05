@@ -477,7 +477,7 @@ public:
     ParametersG2(void);
 
     // var_info for holding Parameter information
-    static const struct AP_Param::GroupInfo var_info[];
+    static struct AP_Param::GroupInfo var_info[];
 
     // button reporting library
 #if HAL_BUTTON_ENABLED

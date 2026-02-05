@@ -1009,7 +1009,7 @@ AP_Param::Info Plane::var_info[] = {
 /*
   2nd group of parameters
  */
-const AP_Param::GroupInfo ParametersG2::var_info[] = {
+AP_Param::GroupInfo ParametersG2::var_info[] = {
 
 #if HAL_BUTTON_ENABLED
     // @Group: BTN_

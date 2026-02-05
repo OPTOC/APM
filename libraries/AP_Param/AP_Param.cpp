@@ -1137,6 +1137,7 @@ void AP_Param::notify() const {
 /*
   Save the variable to HAL storage, synchronous version
 */
+// 将数据同步给地面站的处理
 void AP_Param::save_sync(bool force_save, bool send_to_gcs)
 {
     uint32_t group_element = 0;
@@ -1529,6 +1530,22 @@ void AP_Param::setup_sketch_defaults(void)
             if(coyi_param_masking_init(info.name))
             {
                 (info_1->flags) |= AP_PARAM_FLAG_HIDDEN;
+            }
+            // 对组员进行屏蔽
+            if(type == AP_PARAM_GROUP)
+            {
+
+            }
+            if(i == 126) // 对G2组员进行屏蔽 针对的是plane
+            {
+                auto *group_info = const_cast<GroupInfo*>(get_group_info(info));
+                for (uint8_t j=0; group_info[j].type != AP_PARAM_NONE; j++)
+                {
+                    if(coyi_param_masking_init(group_info[j].name))
+                    {
+                        (group_info[j].flags) |= AP_PARAM_FLAG_HIDDEN;
+                    }
+                }
             }
         }
 

@@ -14,6 +14,7 @@ static const char* param_mask_name[] = {
     "ROLL_LIMIT_DEG",
     "YAW",
     "KFF_RDDRMIX",
+    "RUDD_DT_GAIN",
 };
 
 // 跟踪数组中剩余的参数数量
