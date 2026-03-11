@@ -629,7 +629,11 @@ bootloader(unsigned timeout)
             if (!wait_for_eoc(2)) {
                 goto cmd_bad;
             }
-
+            // 不给进行apj格式烧录
+            if (1) {
+                // parameter masking is enabled, forbid erase operation
+                goto cmd_bad;
+            }
             // once erase is done there is no going back, set timeout
             // to zero
             done_erase = true;
