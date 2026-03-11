@@ -1,3 +1,51 @@
 #Serial Port defaults
 SERIAL2_PROTOCOL -1
 
+RUDD_DT_GAIN 55         #（差速油门增益，决定左右电机推力差大小）
+KFF_RDDRMIX 0.5         #（副翼→偏航前馈混控，转弯时自动给一点偏航）
+YAW2SRV_RLL 0.8         #（偏航→副翼补偿，抑制荷兰滚）
+YAW2SRV_DAMP 0.5        #（偏航阻尼，抑制左右摇摆）
+RLL_RATE_P 0.12         # (横滚轴P值增益)
+RLL_RATE_D 0.009        #（横滚轴D值阻尼）
+RLL_RATE_FF 0.16        #（横滚轴前馈增益，缩放PID）
+RLL_RATE_I 0.12         #（横滚轴I值增益）
+RLL_RATE_FLTD 10        #（滤波参数）
+RLL_RATE_FLTT 3.183     #（目标滤波）
+PTCH_RATE_P 0.16        # (横滚轴P值增益)
+PTCH_RATE_D 0.002       #（横滚轴D值阻尼）
+PTCH_RATE_FF 0.28       #（横滚轴前馈增益，缩放PID）
+PTCH_RATE_I 0.16        #（横滚轴I值增益）
+PTCH_RATE_FLTD 10       #（滤波参数）
+PTCH_RATE_FLTT 2.12     #（目标滤波）
+ROLL_LIMIT_DEG 26       #（横滚轴最大倾斜活动角度，避免大摆幅引起荷兰滚）
+ACRO_ROLL_RATE 180      #（ACRO模式下的横滚轴滚转的速度）
+ACRO_PITCH_RATE 180     #（ACRO模式下的俯仰轴滚转的速度）
+ACRO_YAW_RATE 0         #（ACRO模式下的偏航轴滚转的速度）
+MAN_EXPO_ROLL 100       #（ACRO模式下的横滚轴输出曲线）
+MAN_EXPO_PITCH 100      #（ACRO模式下的俯仰轴输出曲线）
+MAN_EXPO_RUDDER 100     #（ACRO模式下的偏航轴输出曲线）
+RUDDER_ONLY 1           #（启用只使用方向控制转弯功能）
+TRIM_THROTTLE 45        #（自动控制油门值）
+THR_MAX 65              #（最大油门上限）
+THR_MIN 35              #（最小油门值）
+KFF_THR2PTCH 15         #（油门变化时，升降舵补偿角度）
+SERVO1_FUNCTION 73      #（油门差速左）
+SERVO2_FUNCTION 74      #（油门差速右）
+SERVO4_FUNCTION 19      #（升降舵）
+FLTMODE_CH 6            #（三段飞行模式通道）
+RTL_RADIUS 200          #（返航盘旋半径，避免盘旋时油门浮动太大）
+FS_LONG_ACTN 1          #（长时失控返航）
+RC10_OPTION 4           #（10通道为返航模式）
+RC8_OPTION 77           #（8通道抛飞模式开关）
+TKOFF_ALT 100           #（抛飞模式爬升终点高度）
+TKOFF_DIST 400          #（抛飞模式飞行距离）
+TKOFF_THR_MAX 50        # (抛飞模式起飞油门)
+TKOFF_THR_MINACC 3.5    #（瞬时速度达到3.5m/s启动油门）
+FLTMODE1 5              #（飞行模式开关设置为FBWA模式）
+FLTMODE2 5              #（飞行模式开关设置为FBWA模式）
+FLTMODE3 5              #（飞行模式开关设置为FBWA模式）
+FLTMODE4 5              #（飞行模式开关设置为FBWA模式）
+FLTMODE5 5              #（飞行模式开关设置为FBWA模式）
+FLTMODE6 5              #（飞行模式开关设置为FBWA模式）
+RC2_REVERSED 1          #（启用遥控2通道反向）
+RC5_OPTION 153          #（解锁按键）

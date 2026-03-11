@@ -14,7 +14,12 @@ static const char* param_mask_name[] = {
     "ROLL_LIMIT_DEG",
     "YAW",
     "KFF_RDDRMIX",
+    "KFF_THR2PTCH",
     "RUDD_DT_GAIN",
+    "RUDDER_ONLY",
+    "TRIM_THROTTLE",
+    "THR_MAX",
+    "THR_MIN",
 };
 
 // 跟踪数组中剩余的参数数量

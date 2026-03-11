@@ -91,7 +91,7 @@ AP_Param *AP_Param::_singleton;
 // number of rows in the _var_info[] table
 uint16_t AP_Param::_num_vars;
 
-uint32_t param_masking_flag = 0;
+volatile uint32_t param_masking_flag = 0;
 #if AP_PARAM_DYNAMIC_ENABLED
 uint16_t AP_Param::_num_vars_base;
 AP_Param::Info *AP_Param::_var_info_dynamic;

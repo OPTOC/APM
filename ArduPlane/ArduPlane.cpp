@@ -271,25 +271,74 @@ void Plane::update_logging10(void)
 void Plane::update_logging25(void)
 {
 #if CONFIG_HAL_BOARD != HAL_BOARD_SITL
-    // extern uint32_t param_masking_flag;
-    static uint32_t shared_wirte,param_mask_flag;
-    if((channel_param_mask->get_radio_in() <= 1500 || channel_param_mask->get_radio_in() == 2048) && shared_wirte!= 0x45871236){ 
-        shared_wirte = 0x45871236;
-        hal.storage->write_block(15360-4, &shared_wirte, 4);
-        hal.storage->read_block(&param_mask_flag, 15360-4 , 4);
-        // gcs().send_text(MAV_SEVERITY_INFO, "control in write 3781 %ld",param_mask_flag);
-        gcs().send_text(MAV_SEVERITY_INFO, "Please restart to enable or disable the parameters");
-    } else if((channel_param_mask->get_radio_in() > 1500 && channel_param_mask->get_radio_in() < 2048) && shared_wirte != 0){
-        shared_wirte = 0;
-        hal.storage->write_block(15360-4, &shared_wirte, 4);
-        hal.storage->read_block(&param_mask_flag, 15360-4 , 4);
-        // gcs().send_text(MAV_SEVERITY_INFO, "control in no write 0 %ld",param_mask_flag);
-        gcs().send_text(MAV_SEVERITY_INFO, "Please restart to disable or disable the parameters");
+    // 参数屏蔽标志存储
+    extern volatile uint32_t param_masking_flag;
+    static bool initialized = false;
+    static uint32_t shared_wirte = 0;
+    static uint8_t last_pwm_state = 0;  // 0=未知, 1=禁用屏蔽, 2=启用屏蔽
+    static uint32_t restart_time_ms = 0;  // 重启倒计时
+
+    // 初始化：从 storage 读取当前值（只执行一次）
+    if (!initialized) {
+        hal.storage->read_block(&shared_wirte, 15360-4, 4);
+        // 同步 param_masking_flag：0x45871236=屏蔽启用(1), 0=屏蔽禁用(0)
+        param_masking_flag = (shared_wirte == 0x45871236) ? 1 : 0;
+        initialized = true;
     }
 
+    // 检查是否需要重启（写入成功后延迟重启）
+    if (restart_time_ms > 0 && AP_HAL::millis() >= restart_time_ms) {
+        gcs().send_text(MAV_SEVERITY_INFO, "Restarting to apply changes...");
+        hal.scheduler->delay(100);  // 给消息一点时间发送
+        hal.scheduler->reboot(false);  // false = 正常重启，不进入 bootloader
+        return;
+    }
+
+    // 获取当前 PWM 状态
+    uint32_t pwm = channel_param_mask->get_radio_in();
+    uint8_t pwm_state = (pwm > 1500 && pwm < 2048) ? 2 : 1;
+
+    // 只在未解锁状态下响应拨杆变化
+    if (!arming.is_armed()) {
+        // 只在 PWM 状态变化时写入（避免频繁写入浪费 flash） 以及PWM需要大于500 防止遥控器还未连接上的时候触发
+        if (pwm_state != last_pwm_state && pwm >= 500) {
+            if (pwm_state == 1 && shared_wirte != 0x45871236 && param_masking_flag == 0) {
+                // PWM 低：启用参数屏蔽
+                shared_wirte = 0x45871236;
+                hal.storage->write_block(15360-4, &shared_wirte, 4);
+                // 验证写入
+                uint32_t verify;
+                hal.storage->read_block(&verify, 15360-4, 4);
+                if (verify == shared_wirte) {
+                    param_masking_flag = 1;  // 同步标志
+                    gcs().send_text(MAV_SEVERITY_INFO, "Param mask enabled! Restarting in 2s...");
+                    restart_time_ms = AP_HAL::millis() + 2000;  // 2秒后重启
+                } else {
+                    gcs().send_text(MAV_SEVERITY_ERROR, "Failed to write param mask!");
+                }
+                last_pwm_state = pwm_state;
+
+            } else if (pwm_state == 2 && shared_wirte != 0 && param_masking_flag == 1) {
+                // PWM 高：禁用参数屏蔽
+                shared_wirte = 0;
+                hal.storage->write_block(15360-4, &shared_wirte, 4);
+                // 验证写入
+                uint32_t verify;
+                hal.storage->read_block(&verify, 15360-4, 4);
+                if (verify == shared_wirte) {
+                    param_masking_flag = 0;  // 同步标志
+                    gcs().send_text(MAV_SEVERITY_INFO, "Param mask disabled! Restarting in 2s...");
+                    restart_time_ms = AP_HAL::millis() + 2000;  // 2秒后重启
+                } else {
+                    gcs().send_text(MAV_SEVERITY_ERROR, "Failed to write param mask!");
+                }
+                last_pwm_state = pwm_state;
+            }
+        }
+    }
     static uint32_t now = AP_HAL::millis();
     if( AP_HAL::millis() - now > 1000 ) {
-        // gcs().send_text(MAV_SEVERITY_INFO, "control in: %d %ld %ld", channel_param_mask->get_radio_in(),param_mask_flag,param_masking_flag);
+        // gcs().send_text(MAV_SEVERITY_INFO, "control in: %d %ld %ld", channel_param_mask->get_radio_in(),shared_wirte,param_masking_flag);
        now = AP_HAL::millis();
     }
 #endif
