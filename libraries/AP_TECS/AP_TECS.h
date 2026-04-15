@@ -210,24 +210,30 @@ private:
     int8_t _pitch_max_limit = 90;
     
     // current height estimate (above field elevation)
-    float _height;
+    // 当前高度估计（高于场地高程）
+    float _height; 
 
     // throttle demand in the range from -1.0 to 1.0, usually positive unless reverse thrust is enabled via _THRminf < 0
+    // 油门需求，范围从-1.0到1.0，通常为正，除非通过_THRminf < 0启用反向推力
     float _throttle_dem;
 
     // pitch angle demand in radians
+    // 俯仰角需求（以弧度为单位）
     float _pitch_dem;
 
     // estimated climb rate (m/s)
+    // 估计爬升率（米/秒）
     float _climb_rate;
 
     // climb and sink rate limits
+    // 爬升和下沉率限制
     float _climb_rate_limit;
     float _sink_rate_limit;
 
     /*
       a filter to estimate climb rate if we don't have it from the EKF
      */
+    // 用于估计爬升率的滤波器，如果我们没有从EKF中获得它
     struct {
         // height filter second derivative
         float dd_height;
@@ -237,44 +243,57 @@ private:
     } _height_filter;
 
     // Integrator state 4 - airspeed filter first derivative
+    // 空速滤波器一阶导数
     float _integDTAS_state;
 
     // Integrator state 5 - true airspeed
+    // 真实空速
     float _TAS_state;
 
     // Integrator state 6 - throttle integrator
+    // 油门积分器
     float _integTHR_state;
 
     // energy balance error integral
+    // 能量平衡误差积分
     float _integSEBdot;
 
     // pitch demand kinetic energy error integral
+    // 俯仰需求动能误差积分
     float _integKE;
 
     // throttle demand rate limiter state
+    // 油门需求速率限制器状态
     float _last_throttle_dem;
 
     // pitch demand rate limiter state
+    // 俯仰需求速率限制器状态
     float _last_pitch_dem;
 
     // Rate of change of speed along X axis
+    // X轴上速度的变化率
     float _vel_dot;
     float _vel_dot_lpf;
 
     // Equivalent airspeed
+    // 等效空速
     float _EAS;
 
     // True airspeed limits
+    // 真实空速限制
     float _TASmax;
     float _TASmin;
 
     // Current true airspeed demand
+    // 当前真实空速需求
     float _TAS_dem;
 
     // Equivalent airspeed demand
+    // 等效空速需求
     float _EAS_dem;
 
     // height demands
+    // 高度需求
     float _hgt_dem_in_raw;      // height demand input from autopilot before any modification (m)
     float _hgt_dem_in;          // height demand input from autopilot after unachievable climb or descent limiting (m)
     float _hgt_dem_in_prev;     // previous value of _hgt_dem_in (m)
@@ -285,6 +304,7 @@ private:
     float _hgt_dem_prev;        // _hgt_dem from previous frame (m)
 
     // height rate demands
+    // 高度速率需求
     float _hgt_dem_rate_ltd;    // height demand after application of the rate limiter (m)
     float _hgt_rate_dem;        // height rate demand sent to control loops
 
@@ -374,19 +394,19 @@ private:
     clipStatus _thr_clip_status;
 
     // Specific energy quantities
-    float _SPE_dem;
-    float _SKE_dem;
-    float _SPEdot_dem;
-    float _SKEdot_dem;
-    float _SPE_est;
-    float _SKE_est;
-    float _SPEdot;
-    float _SKEdot;
+    float _SPE_dem; // 势能需求
+    float _SKE_dem; // 动能需求
+    float _SPEdot_dem;  // 势能变化率需求
+    float _SKEdot_dem;  // 动能变化率需求
+    float _SPE_est; // 估计势能
+    float _SKE_est; // 估计动能
+    float _SPEdot;  // 估计势能变化率
+    float _SKEdot;  // 估计动能变化率
 
     // variables used for precision landing pitch control
     float _hgt_at_start_of_flare;
     float _hgt_rate_at_flare_entry;
-    float _hgt_afe;
+    float _hgt_afe;             //  高于场地的高度
     float _pitch_min_at_flare_entry;
 
     // used to scale max climb and sink limits to match vehicle ability
@@ -395,7 +415,7 @@ private:
     float _sink_fraction;
 
     // Specific energy error quantities
-    float _STE_error;
+    float _STE_error;   // 总能量误差
 
     // 1 when specific energy balance rate demand is clipping in the up direction
     // -1 when specific energy balance rate demand is clipping in the down direction

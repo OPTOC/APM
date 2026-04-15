@@ -272,7 +272,22 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
     // Calculate the L1 length required for specified period
     // 0.3183099 = 1/1/pipi
     //_L1_period 循环周期 可以理解为到下个点的周期
-    //_L1_dist   L1的长度距离
+    //_L1_dist   L1前视距离
+    // 基于L1 导引律
+    // a_lat = K_L1 * V^2 / L1 * sin(Nu)    (1)
+    // sin(Nu) ≈ Nu ≈ d / L1                (2)
+    // d¨ = -a_lat                          (3)
+    // 由(1)、(2)、(3)可得
+    // d¨ + (K_L1 * V^2 / L1^2) * d = 0     (4)
+    // 与标准二阶系统对比
+    // d¨ + ω^2 * d = 0                     (5)    ω^2 = K_L1 * V^2 / L1^2
+    // 标准二阶系统
+    // d¨ + 2ζω d˙ + ω^2 d = 0              (6)    ω = 2π / T
+    // 由(5)、(6)可得
+    // L1 = V * sqrt(K_L1) / ω              (7)
+    // 由于APM取K_L1 = 4ζ^2 所以 sqrt(K_L1) = 2ζ
+    // 所以  L1 = V * (2ζ) / (2π / T)        (8)
+    // 整理得到 L1 = (1/π) * ζ * T * V
     _L1_dist = MAX(0.3183099f * _L1_damping * _L1_period * groundSpeed, dist_min);
 
     // Calculate the NE position of WP B relative to WP A
@@ -296,7 +311,7 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
     const Vector2f A_air = prev_WP.get_distance_NE(_current_loc);
 
     // calculate distance to target track, for reporting
-    //计算飞行器与航线的法线距离
+    // 用与计算横向偏差，也就是 论文中的d ，主要原理是因为 AB为单位向量，A_air % AB = |A_air|*|AB|*sinθ = |A_air|*sinθ = 横向偏差
     _crosstrack_error = A_air % AB;
 
     //Determine if the aircraft is behind a +-135 degree degree arc centred on WP A
@@ -304,21 +319,26 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
     //Otherwise do normal L1 guidance
     float WP_A_dist = A_air.length();
     //计算A_air在AB上的投影长度，也就是计算现在飞行器离prev_WP的位置
-    float alongTrackDist = A_air * AB;  //A * B = |A||B|cosθ   cosθ =  (A * B) / |A||B|
-    //判断WP_A_dist > L1 前视距离 && 点位坐落于A点后方
+    float alongTrackDist = A_air * AB;  //A * B = |A||B|cosθ   cosθ =  (A * B) / |A||B| 
+    //判断WP_A_dist > L1 前视距离 && 点位坐落于A点后方   -0.7071f 对应 135度  而normalized后的AB长度为1
     if (WP_A_dist > _L1_dist && alongTrackDist/MAX(WP_A_dist, 1.0f) < -0.7071f)
     { //飞行器在A点后方，往A点
+        // 在该区域内 A_air 可以理解为L1 用于计算n角度
         //Calc Nu to fly To WP A
         Vector2f A_air_unit = (A_air).normalized(); // Unit vector from WP A to aircraft
-        //计算沿航向的法线速度
+        //计算沿航向的法线速度 为什么是-A_air_unit 因为我们要的是当前位置到A航点
         xtrackVel = _groundspeed_vector % (-A_air_unit); // Velocity across line
         //计算沿航向的切线速度
         ltrackVel = _groundspeed_vector * (-A_air_unit); // Velocity along line
+        // 为什么可以求的法线速度与切线速度，因为A_air_unit为单位向量,所以|A_air_unit| = 1
+        // 所以 A % B = |A||B|sinθ = |A_air_unit| * |AB| * sinθ = |AB|sinθ 所以刚好是法线方向的投影
+        // 所以 A * B = |A||B|cosθ = |A_air_unit| * |AB| * cosθ = |AB|cosθ 所以刚好是切线方向的投影
         //计算飞行器与A航点间的速度夹角
         Nu = atan2f(xtrackVel,ltrackVel);   
         //计算到A航点所需的偏航角
         _nav_bearing = atan2f(-A_air_unit.y , -A_air_unit.x); // bearing (radians) from AC to L1 point
-    } else if (alongTrackDist > AB_length + groundSpeed*3) { //飞行器已经超过B点 3S
+        // 飞行器与A点在AB线上的投影距离，大于AB线段长度加上3秒的地速距离 ，怎么飞行器在AB线段的延长线上了 
+    } else if (alongTrackDist > AB_length + groundSpeed*3) { //飞行器已经超过B点 3S 往B点去
         // we have passed point B by 3 seconds. Head towards B
         // Calc Nu to fly To WP B
         const Vector2f B_air = next_WP.get_distance_NE(_current_loc);
@@ -327,17 +347,17 @@ void AP_L1_Control::update_waypoint(const Location &prev_WP, const Location &nex
         ltrackVel = _groundspeed_vector * (-B_air_unit); // Velocity along line
         Nu = atan2f(xtrackVel,ltrackVel);
         _nav_bearing = atan2f(-B_air_unit.y , -B_air_unit.x); // bearing (radians) from AC to L1 point
-    } else { //Calc Nu to fly along AB line //默认路线
-
+    } else { //Calc Nu to fly along AB line //默认路线也就是直线行驶
+        // 飞行器在AB线上
         //Calculate Nu2 angle (angle of velocity vector relative to line connecting waypoints)
         xtrackVel = _groundspeed_vector % AB; // Velocity cross track
         ltrackVel = _groundspeed_vector * AB; // Velocity along track
-        //地速距航线夹角
+        //地速距航线夹角 
         float Nu2 = atan2f(xtrackVel,ltrackVel);
         //Calculate Nu1 angle (Angle to L1 reference point)
         float sine_Nu1 = _crosstrack_error/MAX(_L1_dist, 0.1f);
         //Limit sine of Nu1 to provide a controlled track capture angle of 45 deg
-        //飞行器与航向的夹角
+        // 计算L1与航线的夹角
         sine_Nu1 = constrain_float(sine_Nu1, -0.7071f, 0.7071f);
         float Nu1 = asinf(sine_Nu1);
 
@@ -419,7 +439,7 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     // Calculate time varying control parameters
     // Calculate the L1 length required for specified period
     // 0.3183099 = 1/pi
-    // 5. 计算指定周期所需的L1长度
+    // 5. 计算控制参数
     _L1_dist = 0.3183099f * _L1_damping * _L1_period * groundSpeed;
 
     //Calculate the NE position of the aircraft relative to WP A
@@ -463,11 +483,11 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
 
     float xtrackErrCirc;
 
-    if(sp_follow->fiy_mode == 15)
+    if(sp_follow->fiy_mode == 15) // 该处理会导致一直处于捕获状态
         xtrackErrCirc = A_air.length() + sp_follow->wander_radius; // Radial distance from the loiter circle
     else
         xtrackErrCirc = A_air.length() - radius; // Radial distance from the loiter circle
-
+    
     // keep crosstrack error for reporting
     _crosstrack_error = xtrackErrCirc;
 
@@ -496,6 +516,8 @@ void AP_L1_Control::update_loiter(const Location &center_WP, float radius, int8_
     // Only fly 'capture' mode if outside the circle
     if (xtrackErrCirc > 0.0f && loiter_direction * latAccDemCap < loiter_direction * latAccDemCirc) {
         _latAccDem = latAccDemCap;
+        // if(sp_follow->fiy_mode == 15 && loiter_direction * latAccDemCap > loiter_direction * latAccDemCirc)
+        //     _latAccDem = latAccDemCirc;
         _WPcircle = false;
         _bearing_error = Nu; // angle between demanded and achieved velocity vector, +ve to left of track
         _nav_bearing = atan2f(-A_air_unit.y , -A_air_unit.x); // bearing (radians) from AC to L1 point

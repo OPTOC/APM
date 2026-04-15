@@ -301,7 +301,7 @@ const AP_Param::GroupInfo AP_TECS::var_info[] = {
  *    of easy to measure aircraft performance data
  *
  */
-
+// 该函数的作用 获取高度速度估计
 void AP_TECS::update_50hz(void)
 {
     // Implement third order complementary filter for height and height rate
@@ -323,7 +323,7 @@ void AP_TECS::update_50hz(void)
     uint64_t now = AP_HAL::micros64();
     float DT = (now - _update_50hz_last_usec) * 1.0e-6f;
     _flags.reset = DT > 1.0f;
-    if (_flags.reset) {
+    if (_flags.reset) {  // 如果更新周期大于1S则需要重启 一般只有刚启动的时候会触发
         _climb_rate = 0.0f;
         _height_filter.dd_height = 0.0f;
         DT = 0.02f; // when first starting TECS, use most likely time constant
@@ -333,44 +333,47 @@ void AP_TECS::update_50hz(void)
     _update_50hz_last_usec = now;
 
     // Use inertial nav verical velocity and height if available
-    Vector3f velned;
-    if (_ahrs.get_velocity_NED(velned)) {
+    Vector3f velned; 
+    // 如果EKF中有速度数据 则使用EKF的垂直速度
+    if (_ahrs.get_velocity_NED(velned)) { // 如果有EKF的数据，则直接采用EKF的高度速度数据
         // if possible use the EKF vertical velocity
-        _climb_rate = -velned.z;
-    } else {
+        _climb_rate = -velned.z; 
+    } else { // 使用三阶互补滤波器估计高度速度
+        // x^˙˙˙ = u + a0ωₙ(ẍₘ - ẍ) + a1ωₙ²(ẋₘ - ẋ) + a2ωₙ³(xₘ - x)
+        // 其中在该系统中 a0 = a1 = 3 a2 = 1
         /*
           use a complimentary filter to calculate climb_rate. This is
           designed to minimise lag
          */
         const float baro_alt = AP::baro().get_altitude();
         // Get height acceleration
-        float hgt_ddot_mea = -(_ahrs.get_accel_ef().z + GRAVITY_MSS);
+        float hgt_ddot_mea = -(_ahrs.get_accel_ef().z + GRAVITY_MSS); // 得到垂直加速度 （导航坐标系下）
         // Perform filter calculation using backwards Euler integration
         // Coefficients selected to place all three filter poles at omega
-        float omega2 = _hgtCompFiltOmega*_hgtCompFiltOmega;
-        float hgt_err = baro_alt - _height_filter.height;
-        float integ1_input = hgt_err * omega2 * _hgtCompFiltOmega;
+        float omega2 = _hgtCompFiltOmega*_hgtCompFiltOmega;             // omega^2
+        float hgt_err = baro_alt - _height_filter.height;               // 高度误差 = 气压计高度 - 高度滤波器高度
+        float integ1_input = hgt_err * omega2 * _hgtCompFiltOmega;      // integ1_input = hgt_err * omega^2 * omega
 
-        _height_filter.dd_height += integ1_input * DT;
+        _height_filter.dd_height += integ1_input * DT;                  // 欧拉积更新状态 —— 高度加速度状态 
 
-        float integ2_input = _height_filter.dd_height + hgt_ddot_mea + hgt_err * omega2 * 3.0f;
+        float integ2_input = _height_filter.dd_height + hgt_ddot_mea + hgt_err * omega2 * 3.0f; // integ2_input = dd_height + 测量高度加速度 + hgt_err * omega^2 *3 
 
-        _climb_rate += integ2_input * DT;
+        _climb_rate += integ2_input * DT;                               // 欧拉积更新状态 —— 高度速度状态
 
-        float integ3_input = _climb_rate + hgt_err * _hgtCompFiltOmega * 3.0f;
+        float integ3_input = _climb_rate + hgt_err * _hgtCompFiltOmega * 3.0f;  // integ3_input = climb_rate + hgt_err * omega * 3
         // If more than 1 second has elapsed since last update then reset the integrator state
         // to the measured height
         if (_flags.reset) {
             _height_filter.height = _height;
         } else {
-            _height_filter.height += integ3_input*DT;
+            _height_filter.height += integ3_input*DT;                   // 欧拉积更新状态  —— 高度状态
         }
     }
-
+    // 使用二阶互补滤波器更新空速估计
     // Update the speed estimate using a 2nd order complementary filter
     _update_speed(DT);
 }
-
+// 速度估计
 void AP_TECS::_update_speed(float DT)
 {
     // Update and average speed rate of change
@@ -383,11 +386,11 @@ void AP_TECS::_update_speed(float DT)
         // Get DCM
         const Matrix3f &rotMat = _ahrs.get_rotation_body_to_ned();
         // Calculate speed rate of change
-        float temp = rotMat.c.x * GRAVITY_MSS + AP::ins().get_accel().x;
+        float temp = rotMat.c.x * GRAVITY_MSS + AP::ins().get_accel().x; // 重力加速度在机体坐标系下x轴的分量 + 加速度在机体坐标系下x轴的分量 = 真实加速度在机体坐标系下x轴的分量
         // take 5 point moving average
-        _vel_dot = _vdot_filter.apply(temp);
+        _vel_dot = _vdot_filter.apply(temp); // 滑动平均数据 得到
         const float alpha = DT / (DT + timeConstant());
-        _vel_dot_lpf = _vel_dot_lpf * (1.0f - alpha) + _vel_dot * alpha;
+        _vel_dot_lpf = _vel_dot_lpf * (1.0f - alpha) + _vel_dot * alpha; // 进行低通滤波
     }
 
     bool use_airspeed = _use_synthetic_airspeed_once || _use_synthetic_airspeed.get() || _ahrs.using_airspeed_sensor();
@@ -395,10 +398,10 @@ void AP_TECS::_update_speed(float DT)
     // Convert equivalent airspeeds to true airspeeds and harmonise limits
 
     float EAS2TAS = _ahrs.get_EAS2TAS();
-    _TAS_dem = _EAS_dem * EAS2TAS;
-    if (_flags.reset || !use_airspeed) {
-        _TASmax = aparm.airspeed_max * EAS2TAS;
-    } else if (_thr_clip_status == clipStatus::MAX) {
+    _TAS_dem = _EAS_dem * EAS2TAS; // 获取真实空速需求
+    if (_flags.reset || !use_airspeed) {// 复位操作，或者不使用空速传感器以及合成空速
+        _TASmax = aparm.airspeed_max * EAS2TAS; // 参数定义的最大空速
+    } else if (_thr_clip_status == clipStatus::MAX) { // 如果油门达到最大值
         // wind down airspeed upper limit  to prevent a situation where the aircraft can't climb
         // at the maximum speed
         const float velRateMin = 0.5f * _STEdot_min / MAX(_TAS_state, aparm.airspeed_min * EAS2TAS);
@@ -424,7 +427,7 @@ void AP_TECS::_update_speed(float DT)
 
     // Get measured airspeed or default to trim speed and constrain to range between min and max if
     // airspeed sensor data cannot be used
-    if (!use_airspeed || !_ahrs.airspeed_estimate(_EAS)) {
+    if (!use_airspeed || !_ahrs.airspeed_estimate(_EAS)) { // 没有空速数据的情况下，直接利用巡航空速作为估计空速
         // If no airspeed available use average of min and max
         _EAS = constrain_float(aparm.airspeed_cruise.get(), (float)aparm.airspeed_min.get(), (float)aparm.airspeed_max.get());
     }
@@ -439,26 +442,30 @@ void AP_TECS::_update_speed(float DT)
         _integDTAS_state = 0.0f;
         return;
     }
-
+    // 二阶互补融合公式
+    // x^¨=u+2ζωn​(x˙m​−x^˙)+ωn2​(xm​−x)
+    // x^˙=∫x^¨dt = x^˙ + x^¨dt
+    // x^=∫x^˙dt =x + x^˙dt = x + (∫x^¨dt)dt
     // Implement a second order complementary filter to obtain a
     // smoothed airspeed estimate
     // airspeed estimate is held in _TAS_state
-    float aspdErr = (_EAS * EAS2TAS) - _TAS_state;
-    float integDTAS_input = aspdErr * _spdCompFiltOmega * _spdCompFiltOmega;
+    float aspdErr = (_EAS * EAS2TAS) - _TAS_state; // airspeed误差 = 测量空速 - 空速状态
+    float integDTAS_input = aspdErr * _spdCompFiltOmega * _spdCompFiltOmega; // ωn2​(xm​−x)
     // Prevent state from winding up
     if (_TAS_state < 3.1f) {
         integDTAS_input = MAX(integDTAS_input, 0.0f);
     }
-    _integDTAS_state = _integDTAS_state + integDTAS_input * DT;
-    float TAS_input = _integDTAS_state + _vel_dot + aspdErr * _spdCompFiltOmega * 1.4142f;
+    // TAS_input = _integDTAS_state + aspdErr * _spdCompFiltOmega * _spdCompFiltOmeg * DT + spdErr * _spdCompFiltOmega * 1.4142f
+    _integDTAS_state = _integDTAS_state + integDTAS_input * DT; // 欧拉积更新状态 —— 空速积分状态
+    float TAS_input = _integDTAS_state + _vel_dot + aspdErr * _spdCompFiltOmega * 1.4142f; // TAS_input = 空速积分状态 + 速度变化率 + airspeed误差 * omega * sqrt(2)
     _TAS_state = _TAS_state + TAS_input * DT;
     _TAS_state = MAX(_TAS_state, min_airspeed);
 
 }
-
+// 更新速度需求
 void AP_TECS::_update_speed_demand(void)
 {
-    if (_options & OPTION_DESCENT_SPEEDUP) {
+    if (_options & OPTION_DESCENT_SPEEDUP) {// 允许下降加快
         // Allow demanded speed to  go to maximum when descending at maximum descent rate
         _TAS_dem = _TAS_dem + (_TASmax - _TAS_dem) * _sink_fraction;
     }
@@ -468,32 +475,35 @@ void AP_TECS::_update_speed_demand(void)
     // This will minimise the rate of descent resulting from an engine failure,
     // enable the maximum climb rate to be achieved and prevent continued full power descent
     // into the ground due to an unachievable airspeed value
-    if ((_flags.badDescent) || (_flags.underspeed)) {
+
+    if ((_flags.badDescent) || (_flags.underspeed)) { // 当存在失速或者下降过快的情况，需要限制速度需求
         _TAS_dem     = _TASmin;
     }
 
     // Constrain speed demand, taking into account the load factor
-    _TAS_dem = constrain_float(_TAS_dem, _TASmin, _TASmax);
+    _TAS_dem = constrain_float(_TAS_dem, _TASmin, _TASmax); // 对速度进行限制
 
     // Determine the true cruising airspeed (m/s)
+    // 如果没有空速传感器，则巡航空速为参数定义的巡航空速；如果有空速传感器，则巡航空速为参数定义的巡航空速乘以EAS2TAS
     const float TAScruise = aparm.airspeed_cruise * _ahrs.get_EAS2TAS();
 
     // calculate velocity rate limits based on physical performance limits
     // provision to use a different rate limit if bad descent or underspeed condition exists
     // Use 50% of maximum energy rate on gain, 90% on dissipation to allow margin for total energy controller
-    const float velRateMax = 0.5f * _STEdot_max / _TAS_state;
+    const float velRateMax = 0.5f * _STEdot_max / _TAS_state;// 加速度限制 = 50% * 最大能量变化率 / 当前空速
     // Maximum permissible rate of deceleration value at max airspeed
-    const float velRateNegMax = 0.9f * _STEdot_neg_max / _TASmax;
+    const float velRateNegMax = 0.9f * _STEdot_neg_max / _TASmax;// 最大速度减速度限制 = 90% * 最大负能量变化率 / 最大空速
     // Maximum permissible rate of deceleration value at cruise speed
-    const float velRateNegCruise = 0.9f * _STEdot_min / TAScruise;
+    const float velRateNegCruise = 0.9f * _STEdot_min / TAScruise;// 巡航速度下减速度限制 = 90% * 最小负能量变化率 / 巡航空速
     // Linear interpolation between velocity rate at cruise and max speeds, capped at those speeds
-    const float velRateMin = linear_interpolate(velRateNegMax, velRateNegCruise, _TAS_state, _TASmax, TAScruise);
+    const float velRateMin = linear_interpolate(velRateNegMax, velRateNegCruise, _TAS_state, _TASmax, TAScruise); // 减速度限制
     const float TAS_dem_previous = _TAS_dem_adj;
 
     // Apply rate limit
+    // 限制速度需求、加速度需求
     if ((_TAS_dem - TAS_dem_previous) > (velRateMax * _DT)) {
         _TAS_dem_adj = TAS_dem_previous + velRateMax * _DT;
-        _TAS_rate_dem = velRateMax;
+        _TAS_rate_dem = velRateMax; 
     } else if ((_TAS_dem - TAS_dem_previous) < (velRateMin * _DT)) {
         _TAS_dem_adj = TAS_dem_previous + velRateMin * _DT;
         _TAS_rate_dem = velRateMin;
@@ -503,20 +513,22 @@ void AP_TECS::_update_speed_demand(void)
     }
 
     // calculate a low pass filtered _TAS_rate_dem
+    // 对加速度速度进行低通滤波
     if (_flags.reset) {
         _TAS_dem_adj = _TAS_state;
         _TAS_rate_dem_lpf = _TAS_rate_dem;
     } else {
-        const float alpha = _DT / (_DT + timeConstant());
+        const float alpha = _DT / (_DT + timeConstant()); //参数 α = Δt / (τ + Δt)
         _TAS_rate_dem_lpf = _TAS_rate_dem_lpf * (1.0f - alpha) + _TAS_rate_dem * alpha;
     }
 
     // Constrain speed demand again to protect against bad values on initialisation.
     _TAS_dem_adj = constrain_float(_TAS_dem_adj, _TASmin, _TASmax);
 }
-
+// 更新高度需求
 void AP_TECS::_update_height_demand(void)
 {
+    // 爬升限制 和 下降限制
     _climb_rate_limit = _maxClimbRate * _max_climb_scaler;
     _sink_rate_limit = _maxSinkRate * _max_sink_scaler;
     if (_maxSinkRate_approach > 0 && _flags.is_doing_auto_land) {
@@ -528,18 +540,20 @@ void AP_TECS::_update_height_demand(void)
         _sink_rate_limit = _maxSinkRate_approach;
     }
 
-
+    // 当没有在着陆阶段时
     if (!_landing.is_flaring()) {
         // Apply 2 point moving average to demanded height
+        // 计算高度需求的移动平均值
         const float hgt_dem = 0.5f * (_hgt_dem_in + _hgt_dem_in_prev);
         _hgt_dem_in_prev = _hgt_dem_in;
 
         // Limit height rate of change
+        // 限制高度变化率
         if ((hgt_dem - _hgt_dem_rate_ltd) > (_climb_rate_limit * _DT)) {
             _hgt_dem_rate_ltd = _hgt_dem_rate_ltd + _climb_rate_limit * _DT;
             _sink_fraction = 0.0f;
         } else if ((hgt_dem - _hgt_dem_rate_ltd) < (-_sink_rate_limit * _DT)) {
-            _hgt_dem_rate_ltd = _hgt_dem_rate_ltd - _sink_rate_limit * _DT;
+            _hgt_dem_rate_ltd = _hgt_dem_rate_ltd - _sink_rate_limit * _DT; 
             _sink_fraction = 1.0f;
         } else {
             const float numerator = hgt_dem - _hgt_dem_rate_ltd;
@@ -555,11 +569,12 @@ void AP_TECS::_update_height_demand(void)
         // Apply a first order lag to height demand and compensate for lag when commencing height
         // control after takeoff to prevent plane pushing nose to level before climbing again. Post takeoff
         // compensation offset is decayed using the same time constant as the height demand filter.
-        const float coef = MIN(_DT / (_DT + MAX(_hgt_dem_tconst, _DT)), 1.0f);
-        _hgt_rate_dem = (_hgt_dem_rate_ltd - _hgt_dem_lpf) / _hgt_dem_tconst;
-        _hgt_dem_lpf = _hgt_dem_rate_ltd * coef + (1.0f - coef) * _hgt_dem_lpf;
-        _post_TO_hgt_offset *= (1.0f - coef);
-        _hgt_dem = _hgt_dem_lpf + _post_TO_hgt_offset;
+        // 使用一阶滞后滤波器对高度需求进行滤波，防止起飞后飞机将机头推平然后再爬升
+        const float coef = MIN(_DT / (_DT + MAX(_hgt_dem_tconst, _DT)), 1.0f);          // a = DT / (DT + T) 与时间关联，反正不同周期性，滤波性质差距太大
+        _hgt_rate_dem = (_hgt_dem_rate_ltd - _hgt_dem_lpf) / _hgt_dem_tconst;           // 计算高度需求变化率 (除以_hgt_dem_tconst是利用滤波器特性，降低噪声，也就是计算平均)
+        _hgt_dem_lpf = _hgt_dem_rate_ltd * coef + (1.0f - coef) * _hgt_dem_lpf;         // y = a * x + (1-a) * y_prev  一阶低通滤波器
+        _post_TO_hgt_offset *= (1.0f - coef);                                           // 衰减起飞后高度补偿偏移量 
+        _hgt_dem = _hgt_dem_lpf + _post_TO_hgt_offset;                                  // 最终高度需求 = 滤波后高度需求 + 起飞后高度补偿偏移量
 
         // during approach compensate for height filter lag
         if (_flags.is_doing_auto_land) {
@@ -567,8 +582,9 @@ void AP_TECS::_update_height_demand(void)
         } else {
             // Don't allow height demand to get too far ahead of the vehicles current height
                 // if vehicle is unable to follow the demanded climb or descent
+            // 当飞机无法跟随需求的爬升或下降时，不允许高度需求过高或过低
             bool max_climb_condition   = (_pitch_dem_unc > _PITCHmaxf) ||
-                                            (_SEBdot_dem_clip == clipStatus::MAX);
+                                            (_SEBdot_dem_clip == clipStatus::MAX); 
             bool max_descent_condition = (_pitch_dem_unc < _PITCHminf) ||
                                             (_SEBdot_dem_clip == clipStatus::MIN);
             if (_using_airspeed_for_throttle) {
@@ -578,9 +594,9 @@ void AP_TECS::_update_height_demand(void)
                 max_descent_condition |= (_thr_clip_status == clipStatus::MIN) && !_landing.is_flaring();
             }
             const float hgt_dem_alpha = _DT / MAX(_DT + _hgt_dem_tconst, _DT);
-            if (max_climb_condition && _hgt_dem > _hgt_dem_prev) {
-                    _max_climb_scaler *= (1.0f - hgt_dem_alpha);
-            } else if (max_descent_condition && _hgt_dem < _hgt_dem_prev) {
+            if (max_climb_condition && _hgt_dem > _hgt_dem_prev) { // 上升阶段
+                    _max_climb_scaler *= (1.0f - hgt_dem_alpha); 
+            } else if (max_descent_condition && _hgt_dem < _hgt_dem_prev) { // 下降阶段
                 _max_sink_scaler *= (1.0f - hgt_dem_alpha);
             } else {
                 _max_climb_scaler = _max_climb_scaler * (1.0f - hgt_dem_alpha) + hgt_dem_alpha;
@@ -599,10 +615,10 @@ void AP_TECS::_update_height_demand(void)
         _hgt_dem_in_prev  = _height;
 
         if (!_flare_initialised) {
-            _flare_hgt_dem_adj = _hgt_dem;
-            _flare_hgt_dem_ideal = _hgt_afe;
-            _hgt_at_start_of_flare = _hgt_afe;
-            _hgt_rate_at_flare_entry = _climb_rate;
+            _flare_hgt_dem_adj = _hgt_dem;          // 调整后的高度需求
+            _flare_hgt_dem_ideal = _hgt_afe;        // 理想高度轨迹
+            _hgt_at_start_of_flare = _hgt_afe;      // 拉平开始高度
+            _hgt_rate_at_flare_entry = _climb_rate; // 拉平开始时的垂直速度
             _flare_initialised = true;
         }
 
@@ -610,42 +626,46 @@ void AP_TECS::_update_height_demand(void)
         float land_sink_rate_adj = _land_sink + _land_sink_rate_change*_distance_beyond_land_wp;
 
         // bring it in linearly with height
+        // 拉平进度计算，使其与高度成线性关系
         float p;
         if (_hgt_at_start_of_flare > _flare_holdoff_hgt) {
             p = constrain_float((_hgt_at_start_of_flare - _hgt_afe) / (_hgt_at_start_of_flare - _flare_holdoff_hgt), 0.0f, 1.0f);
         } else {
             p = 1.0f;
         }
+        // 高度变化需求插值计算
         _hgt_rate_dem = _hgt_rate_at_flare_entry * (1.0f - p) - land_sink_rate_adj * p;
 
-        _flare_hgt_dem_ideal += _DT * _hgt_rate_dem; // the ideal height profile to follow
-        _flare_hgt_dem_adj   += _DT * _hgt_rate_dem; // the demanded height profile that includes the pre-flare height tracking offset
+        _flare_hgt_dem_ideal += _DT * _hgt_rate_dem; // the ideal height profile to follow 理想轨迹积分
+        _flare_hgt_dem_adj   += _DT * _hgt_rate_dem; // the demanded height profile that includes the pre-flare height tracking offset 实际轨迹积分
 
         // fade across to the ideal height profile
+        // 线性插值 实现平滑过渡
         _hgt_dem = _flare_hgt_dem_adj * (1.0f - p) + _flare_hgt_dem_ideal * p;
 
         // correct for offset between height above ground and height above datum used by control loops
         _hgt_dem += (_hgt_afe - _height);
     }
 }
-
+// 检测欠速状态
 void AP_TECS::_detect_underspeed(void)
 {
     // see if we can clear a previous underspeed condition. We clear
     // it if we are now more than 15% above min speed, and haven't
     // been below min speed for at least 3 seconds.
+    // 如果当前空速高于最小空速的15%，并且在过去3秒内没有低于最小空速，则清除欠速状态
     if (_flags.underspeed &&
         _TAS_state >= _TASmin * 1.15f &&
         AP_HAL::millis() - _underspeed_start_ms > 3000U) {
         _flags.underspeed = false;
     }
 
-    if (_flight_stage == AP_FixedWing::FlightStage::VTOL) {
+    if (_flight_stage == AP_FixedWing::FlightStage::VTOL) { // 如果处于垂直起降阶段，则不考虑欠速状态
         _flags.underspeed = false;
-    } else if (((_TAS_state < _TASmin * 0.9f) &&
-                (_throttle_dem >= _THRmaxf * 0.95f) &&
-                !_landing.is_flaring()) ||
-                ((_height < _hgt_dem) && _flags.underspeed))
+    } else if (((_TAS_state < _TASmin * 0.9f) &&                 //  当前空速低于最小空速的90% 
+                (_throttle_dem >= _THRmaxf * 0.95f) &&          // 油门需求大于最大油门的95%
+                !_landing.is_flaring()) ||                      // 不在着陆阶段
+                ((_height < _hgt_dem) && _flags.underspeed))    // 当前高度低于需求高度，并且之前已经处于欠速状态
     {
         _flags.underspeed = true;
         if (_TAS_state < _TASmin * 0.9f) {
@@ -659,25 +679,25 @@ void AP_TECS::_detect_underspeed(void)
         _flags.underspeed = false;
     }
 }
-
+// 更新能量状态
 void AP_TECS::_update_energies(void)
 {
     // Calculate specific energy demands
-    _SPE_dem = _hgt_dem * GRAVITY_MSS;
-    _SKE_dem = 0.5f * _TAS_dem_adj * _TAS_dem_adj;
+    _SPE_dem = _hgt_dem * GRAVITY_MSS;              // 计算需求重力势能 H * g
+    _SKE_dem = 0.5f * _TAS_dem_adj * _TAS_dem_adj;  // 计算动能     1/2 * V^2
 
     // Calculate specific energy rate demands and high pass filter demanded airspeed
     // rate of change to match the filtering applied to the measurement
-    _SKEdot_dem = _TAS_state * (_TAS_rate_dem - _TAS_rate_dem_lpf);
+    _SKEdot_dem = _TAS_state * (_TAS_rate_dem - _TAS_rate_dem_lpf);  // 计算动能变化率需求 = 当前空速 * (空速变化率需求 - 空速变化率需求的低通滤波值)
 
     // Calculate specific energy
-    _SPE_est = _height * GRAVITY_MSS;
-    _SKE_est = 0.5f * _TAS_state * _TAS_state;
+    _SPE_est = _height * GRAVITY_MSS;   // 计算当前重力势能 H * g
+    _SKE_est = 0.5f * _TAS_state * _TAS_state;  // 计算当前动能 1/2 * V^2
 
     // Calculate specific energy rate and high pass filter airspeed rate of change
     // to remove effect of complementary filter induced bias errors
-    _SPEdot = _climb_rate * GRAVITY_MSS;
-    _SKEdot = _TAS_state * (_vel_dot - _vel_dot_lpf);
+    _SPEdot = _climb_rate * GRAVITY_MSS;    // 计算当前重力势能变化率 = 爬升率 * g
+    _SKEdot = _TAS_state * (_vel_dot - _vel_dot_lpf);   // 计算当前动能变化率 = 当前空速 * (速度变化率 - 速度变化率的低通滤波值)
 
 }
 
@@ -701,12 +721,14 @@ float AP_TECS::timeConstant(void) const
 /*
   calculate throttle demand - airspeed enabled case
  */
+// 有空速传感器模式 基于能量控制
 void AP_TECS::_update_throttle_with_airspeed(void)
 {
     // Calculate limits to be applied to potential energy error to prevent over or underspeed occurring due to large height errors
+    // 势能误差限幅
     float SPE_err_max = MAX(_SKE_est - 0.5f * _TASmin * _TASmin, 0.0f);
     float SPE_err_min = MIN(_SKE_est - 0.5f * _TASmax * _TASmax, 0.0f);
-
+    
     if (_flight_stage == AP_FixedWing::FlightStage::VTOL) {
         /*
           when we are in a VTOL state then we ignore potential energy
@@ -717,15 +739,22 @@ void AP_TECS::_update_throttle_with_airspeed(void)
     }
 
     // rate of change of potential energy is proportional to height error
+    // 势能变化需求
     _SPEdot_dem = (_SPE_dem - _SPE_est) / timeConstant();
 
     // Calculate total energy error
+    // 计算总能量需求误差
+    // _STE_error = 势能误差 + 动能误差
     _STE_error = constrain_float((_SPE_dem - _SPE_est), SPE_err_min, SPE_err_max) + _SKE_dem - _SKE_est;
+    // 计算总能量变化率需求
+    // STEdot_dem = 势能变化率需求 + 动能变化率需求
     float STEdot_dem = constrain_float((_SPEdot_dem + _SKEdot_dem), _STEdot_min, _STEdot_max);
+    // 计算总能量变化率需求误差
     float STEdot_error = STEdot_dem - _SPEdot - _SKEdot;
 
     // Apply 0.5 second first order filter to STEdot_error
     // This is required to remove accelerometer noise from the  measurement
+    // 添加低通滤波器，消除加速度计的噪声影响
     const float filt_coef = 2.0f * _DT;
     STEdot_error = filt_coef * STEdot_error + (1.0f - filt_coef) * _STEdotErrLast;
     _STEdotErrLast = STEdot_error;
@@ -739,7 +768,20 @@ void AP_TECS::_update_throttle_with_airspeed(void)
     } else {
         // Calculate gain scaler from specific energy error to throttle
         // (_STEdot_max - _STEdot_min) / (_THRmaxf - _THRminf) is the derivative of STEdot wrt throttle measured across the max allowed throttle range.
-        const float K_STE2Thr = 1 / (timeConstant() * (_STEdot_max - _STEdot_min) / (_THRmaxf - _THRminf));
+        // 根据控制器增益计算（能量-油门）
+        /*  
+            STE = SPE + SKE = h·g + ½·V² 所以 STĖ = d(STE)/dt = dh/dt·g + V·dV/dt = ḣ·g + V·V̇ (能量误差计算)
+            m·a = T - D - W·sin(θ)(牛2) 可得 STĖ = (P_发动机 - P_阻力)/m ≈ (T·V - D·V)/m 得出 STĖ与T的线性关系
+            假设推力T与油门thr线性关系得 T -  = T_min + (T_max - T_min) × (Throttle - THR_min)/(THR_max - THR_min) (线性插值) = T_min + K * (Throttle - THR_min)
+            使用差分法， T0 - T1 = T_min * K(Throttle0 - Throttle1) 所以 ΔT = ΔT_max × ΔThr
+            使用一阶泰勒公式可得 STĖ = STĖ_0 + (∂STĖ/∂Thr) × ΔThr = STĖ_0 + K_Thr2STE × ΔThr  K_Thr2STE为Thr转STE的斜率
+            下一步设置一个一阶闭环系统 STE_error(s) / STE_dem(s) = 1 /(τs + 1) 时域形式 d(STE_error)/dt = -STE_error / τ
+            使用比例控制器 ΔThr = K_P × STE_error  所以   STĖ = K_Thr2STE × ΔThr = K_Thr2STE × K_P × STE_error
+            误差的动态： d(STE_error)/dt = d(STE_dem - STE)/dt = -STĖ = -K_Thr2STE × K_P × STE_error = -STE_error / τ
+            所以-K_Thr2STE × K_P × STE_error = -STE_error / τ 得 K_Thr2STE × K_P = 1/τ
+            所以可以得到 KP = K_STE2Thr = (THR_max - THR_min) / (τ × (STĖ_max - STĖ_min))
+        */
+        const float K_STE2Thr = 1 / (timeConstant() * (_STEdot_max - _STEdot_min) / (_THRmaxf - _THRminf));// 最大油门范围/(总能量最大范围+τ)
 
         // Calculate feed-forward throttle
         const float nomThr = aparm.throttle_cruise * 0.01f;
@@ -747,33 +789,38 @@ void AP_TECS::_update_throttle_with_airspeed(void)
         // Use the demanded rate of change of total energy as the feed-forward demand, but add
         // additional component which scales with (1/cos(bank angle) - 1) to compensate for induced
         // drag increase during turns.
+        // 计算前馈油门
         const float cosPhi = sqrtf((rotMat.a.y*rotMat.a.y) + (rotMat.b.y*rotMat.b.y));
-        STEdot_dem = STEdot_dem + _rollComp * (1.0f/constrain_float(cosPhi * cosPhi, 0.1f, 1.0f) - 1.0f);
-        const float ff_throttle = nomThr + STEdot_dem / (_STEdot_max - _STEdot_min) * (_THRmaxf - _THRminf);
+        STEdot_dem = STEdot_dem + _rollComp * (1.0f/constrain_float(cosPhi * cosPhi, 0.1f, 1.0f) - 1.0f); // 转弯补偿，当转弯时需要调整总能量的需求
+        const float ff_throttle = nomThr + STEdot_dem / (_STEdot_max - _STEdot_min) * (_THRmaxf - _THRminf);   // 
 
         // Calculate PD + FF throttle
         float throttle_damp = _thrDamp;
         if (_flags.is_doing_auto_land && !is_zero(_land_throttle_damp)) {
             throttle_damp = _land_throttle_damp;
         }
-        _throttle_dem = (_STE_error + STEdot_error * throttle_damp) * K_STE2Thr + ff_throttle;
-
+        // 期望油门 = (总能量误差 + 总能误差变化率*D) * P + 前馈
+        _throttle_dem = (_STE_error + STEdot_error * throttle_damp) * K_STE2Thr + ff_throttle;  // throttle_damp为P/D的比例
+        
         float THRminf_clipped_to_zero = constrain_float(_THRminf, 0, _THRmaxf);
 
         // Calculate integrator state upper and lower limits
         // Set to a value that will allow 0.1 (10%) throttle saturation to allow for noise on the demand
         // Additionally constrain the integrator state amplitude so that the integrator comes off limits faster.
+        // 积分器限制
         const float maxAmp = 0.5f*(_THRmaxf - THRminf_clipped_to_zero);
         const float integ_max = constrain_float((_THRmaxf - _throttle_dem + 0.1f),-maxAmp,maxAmp);
         const float integ_min = constrain_float((_THRminf - _throttle_dem - 0.1f),-maxAmp,maxAmp);
 
         // Calculate integrator state, constraining state
         // Set integrator to a max throttle value during climbout
+        // 积分累计 += （总能量误差 * I）* DT * P
         _integTHR_state = _integTHR_state + (_STE_error * _get_i_gain()) * _DT * K_STE2Thr;
+        //起飞阶段处理 
         if (_flight_stage == AP_FixedWing::FlightStage::TAKEOFF || _flight_stage == AP_FixedWing::FlightStage::ABORT_LANDING) {
             if (!_flags.reached_speed_takeoff) {
                 // ensure we run at full throttle until we reach the target airspeed
-                _throttle_dem = MAX(_throttle_dem, _THRmaxf - _integTHR_state);
+                _throttle_dem = MAX(_throttle_dem, _THRmaxf - _integTHR_state); // 起飞阶段，直接采用比对较大的需求
             }
             _integTHR_state = integ_max;
         } else {
@@ -782,6 +829,7 @@ void AP_TECS::_update_throttle_with_airspeed(void)
 
         // Rate limit PD + FF throttle
         // Calculate the throttle increment from the specified slew time
+        // 速率限制
         int8_t throttle_slewrate = aparm.throttle_slewrate;
         if (_landing.is_on_approach()) {
             const int8_t land_slewrate = _landing.get_throttle_slewrate();
@@ -789,7 +837,7 @@ void AP_TECS::_update_throttle_with_airspeed(void)
                 throttle_slewrate = land_slewrate;
             }
         }
-
+        // 对油门值进行幅值限制
         if (throttle_slewrate != 0) {
             const float thrRateIncr = _DT * (_THRmaxf - THRminf_clipped_to_zero) * throttle_slewrate * 0.01f;
 
@@ -853,6 +901,7 @@ float AP_TECS::_get_i_gain(void)
 /*
   calculate throttle, non-airspeed case
  */
+// 计算没有空速的情况下的油门需求 基于俯仰角插值
 void AP_TECS::_update_throttle_without_airspeed(int16_t throttle_nudge, float pitch_trim_deg)
 {
     // reset clip status after possible use of synthetic airspeed
@@ -874,16 +923,18 @@ void AP_TECS::_update_throttle_without_airspeed(int16_t throttle_nudge, float pi
     const float pitch_demand_hpf = _pitch_dem - _pitch_demand_lpf.get();
     _pitch_measured_lpf.apply(_ahrs.get_pitch(), _DT);
     const float pitch_corrected_lpf = _pitch_measured_lpf.get() - radians(pitch_trim_deg);
-    const float pitch_blended = pitch_demand_hpf + pitch_corrected_lpf;
-
+    const float pitch_blended = pitch_demand_hpf + pitch_corrected_lpf;     // 相当于做一次一阶互补滤波
+    // 爬升
     if (pitch_blended > 0.0f && _PITCHmaxf > 0.0f)
     {
-        _throttle_dem = nomThr + (_THRmaxf - nomThr) * pitch_blended / _PITCHmaxf;
+        _throttle_dem = nomThr + (_THRmaxf - nomThr) * pitch_blended / _PITCHmaxf; // 计算百分百增量，线性插值
     }
+    // 下降
     else if (pitch_blended < 0.0f && _PITCHminf < 0.0f)
     {
         _throttle_dem = nomThr + (_THRminf - nomThr) * pitch_blended / _PITCHminf;
     }
+    // 保持
     else
     {
         _throttle_dem = nomThr;
@@ -911,13 +962,16 @@ void AP_TECS::_update_throttle_without_airspeed(int16_t throttle_nudge, float pi
     // Use the demanded rate of change of total energy as the feed-forward demand, but add
     // additional component which scales with (1/cos(bank angle) - 1) to compensate for induced
     // drag increase during turns.
-    float cosPhi = sqrtf((rotMat.a.y*rotMat.a.y) + (rotMat.b.y*rotMat.b.y));
+    
+    // 转弯时，升力下降，阻力增加，需要提高油门值
+    float cosPhi = sqrtf((rotMat.a.y*rotMat.a.y) + (rotMat.b.y*rotMat.b.y)); // 在平飞状态下 sqrtf(1 - 1−c2θs2ϕ)
     float STEdot_dem = _rollComp * (1.0f/constrain_float(cosPhi * cosPhi, 0.1f, 1.0f) - 1.0f);
     _throttle_dem = _throttle_dem + STEdot_dem / (_STEdot_max - _STEdot_min) * (_THRmaxf - _THRminf);
 }
-
+// 下降异常
 void AP_TECS::_detect_bad_descent(void)
 {
+    // (cψsθsϕ−sψcϕ * cψsθsϕ−sψcϕ) + (sψsθsϕ+cψcϕ  * sψsθsϕ+cψcϕ)
     // Detect a demanded airspeed too high for the aircraft to achieve. This will be
     // evident by the following conditions:
     // 1) Underspeed protection not active
@@ -948,7 +1002,7 @@ void AP_TECS::_update_pitch(void)
     // A SKE_weighting of 2 provides 100% priority to speed control. This is used when an underspeed condition is detected. In this instance, if airspeed
     // rises above the demanded value, the pitch angle will be increased by the TECS controller.
     _SKE_weighting = constrain_float(_spdWeight, 0.0f, 2.0f);
-    if (!(_ahrs.using_airspeed_sensor() || _use_synthetic_airspeed)) { ///如果没有空速则为0
+    if (!(_ahrs.using_airspeed_sensor() || _use_synthetic_airspeed)) { ///如果没有空速则为0 优先高度控制
         _SKE_weighting = 0.0f;
     } else if (_flight_stage == AP_FixedWing::FlightStage::VTOL) {
         // if we are in VTOL mode then control pitch without regard to
@@ -967,10 +1021,11 @@ void AP_TECS::_update_pitch(void)
             _SKE_weighting = constrain_float(_spdWeightLand, 0.0f, 2.0f);
         }
     }
-
+    // 根据状态、参数 计算权重比
     float SPE_weighting = 2.0f - _SKE_weighting;
 
     // either weight can fade to 0, but don't go above 1 to prevent instability if tuned at a speed weight of 1 and wieghting is varied to end points in flight.
+    // 调整权重比，使其在0到1之间，防止不稳定
     SPE_weighting = MIN(SPE_weighting, 1.0f);
     _SKE_weighting = MIN(_SKE_weighting, 1.0f);
     
@@ -978,11 +1033,15 @@ void AP_TECS::_update_pitch(void)
     //SPE_weighting高度比值
 
     // Calculate demanded specific energy balance and error
-    float SEB_dem = _SPE_dem * SPE_weighting - _SKE_dem * _SKE_weighting;
-    float SEB_est = _SPE_est * SPE_weighting - _SKE_est * _SKE_weighting;
-    float SEB_error = SEB_dem - SEB_est; 
+    // 计算比能量平衡需求和误差
+    float SEB_dem = _SPE_dem * SPE_weighting - _SKE_dem * _SKE_weighting; // 比能量平衡需求 = 重力势能需求 * 高度比值 - 动能需求 * 速度比值
+    float SEB_est = _SPE_est * SPE_weighting - _SKE_est * _SKE_weighting; // 比能量平衡估计 = 重力势能估计 * 高度比值 - 动能估计 * 速度比值
+    float SEB_error = SEB_dem - SEB_est; // 比能量平衡误差 = 比能量平衡需求 - 比能量平衡估计  
+    // _SKE_weighting = SPE_weighting = 1 SEB_error 数值为正，代表高度偏高 或者速度偏低  势能 > 动能 代表需要高高度 低速度 需要抬头将动能转换为势能
+    // _SKE_weighting = SPE_weighting = 1 SEB_error 数值为负，代表高度偏低 或者速度偏高  势能 > 动能 代表需要低高度 高速度 需要低头将势能转换为动能
 
     // track demanded height using the specified time constant
+    // SEB变化率需求 = 高度变化率需求×g×势能权重 + 能量平衡误差/时间常数
     float SEBdot_dem = _hgt_rate_dem * GRAVITY_MSS * SPE_weighting + SEB_error / timeConstant();
     const float SEBdot_dem_min = - _maxSinkRate * GRAVITY_MSS;//最大下降率
     const float SEBdot_dem_max = _maxClimbRate * GRAVITY_MSS; //最大上升率
@@ -997,7 +1056,9 @@ void AP_TECS::_update_pitch(void)
     }
 
     // calculate specific energy balance rate error
+    // 比能量平衡变化率需求 = 比能量平衡变化率需求 - 比能量平衡变化率估计
     const float SEBdot_est = _SPEdot * SPE_weighting - _SKEdot * _SKE_weighting;
+    // 比能量平衡变化率误差 = 比能量平衡变化率需求 - 比能量平衡变化率估计
     float SEBdot_error = SEBdot_dem - SEBdot_est;
 
     // sum predicted plus damping correction
@@ -1009,9 +1070,11 @@ void AP_TECS::_update_pitch(void)
     } else if (!is_zero(_land_pitch_damp) && _flags.is_doing_auto_land) {
         pitch_damp = _land_pitch_damp;
     }
+    // SEBdot_dem_total = 比能量平衡变化率需求 + 比能量平衡变化率误差 * 阻尼增益
     float SEBdot_dem_total = SEBdot_dem + SEBdot_error * pitch_damp;
-
+    
     // inverse of gain from SEB to pitch angle
+    // 这个增益将能量变化率转换为俯仰角
     float gainInv = (_TAS_state * GRAVITY_MSS);
 
     // During climbout/takeoff, bias the demanded pitch angle so that zero speed error produces a pitch angle
@@ -1032,6 +1095,7 @@ void AP_TECS::_update_pitch(void)
     // don't allow the integrator to rise by more than 10% of its full
     // range in one step. This prevents single value glitches from
     // causing massive integrator changes. See Issue#4066
+    // 限制积分器单步变化不超过范围的10%，防止突变
     float integSEB_range = integSEBdot_max - integSEBdot_min;
     float integSEB_delta = constrain_float(SEBdot_error * _get_i_gain() * _DT, -integSEB_range*0.1f, integSEB_range*0.1f);
 
@@ -1039,8 +1103,10 @@ void AP_TECS::_update_pitch(void)
     _pitch_dem_unc = (SEBdot_dem_total + _integSEBdot + integSEB_delta + _integKE) / gainInv;
 
     // integrate SEB rate error and apply integrator state limits
+    // 如果当前未受限的俯仰需求超过了最大或最小值，并且积分器的变化趋势会使情况更糟，则抑制积分器的更新
     const bool inhibit_integrator = ((_pitch_dem_unc > _PITCHmaxf) && integSEB_delta > 0.0f) ||
                                     ((_pitch_dem_unc < _PITCHminf) && integSEB_delta < 0.0f);
+    // 更新积分器状态，并应用积分器状态限制
     if (!inhibit_integrator) {
         _integSEBdot += integSEB_delta;
         _integKE += (_SKE_est - _SKE_dem) * _SKE_weighting * _DT / timeConstant();
@@ -1050,23 +1116,28 @@ void AP_TECS::_update_pitch(void)
         _integSEBdot *= coef;
         _integKE *= coef;
     }
+    // 应用积分器状态限制
     _integSEBdot = constrain_float(_integSEBdot, integSEBdot_min, integSEBdot_max);
     const float KE_integ_limit = 0.25f * (_PITCHmaxf - _PITCHminf) * gainInv; // allow speed trim integrator to access 505 of pitch range
     _integKE = constrain_float(_integKE, - KE_integ_limit, KE_integ_limit);
 
     // Calculate pitch demand from specific energy balance signals
+    // 根据比能量平衡信号计算俯仰需求
     _pitch_dem_unc = (SEBdot_dem_total + _integSEBdot + _integKE) / gainInv;
 
     // Add a feedforward term from demanded airspeed to pitch
+    // 添加由空速需求带来的俯仰前馈项 一般关闭
     if (_flags.is_gliding) {
         _pitch_dem_unc += (_TAS_dem_adj - _pitch_ff_v0) * _pitch_ff_k;
     }
 
     // Constrain pitch demand
+    // 限制俯仰需求在最小和最大值之间
     _pitch_dem = constrain_float(_pitch_dem_unc, _PITCHminf, _PITCHmaxf);
 
     // Rate limit the pitch demand to comply with specified vertical
     // acceleration limit
+    // 根据指定的垂直加速度限制对俯仰需求进行速率限制
     float ptchRateIncr = _DT * _vertAccLim / _TAS_state;
 
     if ((_pitch_dem - _last_pitch_dem) > ptchRateIncr) {

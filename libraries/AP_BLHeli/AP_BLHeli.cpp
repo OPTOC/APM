@@ -1323,7 +1323,7 @@ void AP_BLHeli::init(uint32_t mask, AP_HAL::RCOutput::output_mode otype)
 
     run_test.set_and_notify(0);
 
-#if HAL_GCS_ENABLED
+#if HAL_GCS_ENABLED  // 只针对MAVLINK 0 ，将空闲MAVLINK 切换为MSP
     // only install pass-thru protocol handler if either auto or the motor mask are set
     if (channel_mask.get() != 0 || channel_auto.get() != 0) {
         if (last_control_port > 0 && last_control_port != control_port) {

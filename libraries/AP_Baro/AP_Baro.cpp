@@ -433,12 +433,13 @@ float AP_Baro::get_sealevel_pressure(float pressure) const
 // assumes standard atmosphere lapse rate
 float AP_Baro::get_EAS2TAS(void)
 {
+    // 获取高度值，当高度值差值低于25时无需计算
     float altitude = get_altitude();
     if ((fabsf(altitude - _last_altitude_EAS2TAS) < 25.0f) && !is_zero(_EAS2TAS)) {
         // not enough change to require re-calculating
         return _EAS2TAS;
     }
-
+    // 获取当前气压值
     float pressure = get_pressure();
     if (is_zero(pressure)) {
         return 1.0f;
@@ -447,11 +448,14 @@ float AP_Baro::get_EAS2TAS(void)
     // only estimate lapse rate for the difference from the ground location
     // provides a more consistent reading then trying to estimate a complete
     // ISA model atmosphere
+    // 估算单前温度值
     float tempK = C_TO_KELVIN(get_ground_temperature()) - ISA_LAPSE_RATE * altitude;
+    // 计算当前空气密度
     const float eas2tas_squared = SSL_AIR_DENSITY / (pressure / (ISA_GAS_CONSTANT * tempK));
     if (!is_positive(eas2tas_squared)) {
         return 1.0f;
     }
+    //开方得到转换系数
     _EAS2TAS = sqrtf(eas2tas_squared);
     _last_altitude_EAS2TAS = altitude;
     return _EAS2TAS;
