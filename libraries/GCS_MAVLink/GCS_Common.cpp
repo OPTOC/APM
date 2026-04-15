@@ -4401,6 +4401,19 @@ void GCS_MAVLINK::send_banner()
         }
     }
 #endif
+    // // 连接自动打印UUID
+    // uint8_t  uid2[MAVLINK_MSG_AUTOPILOT_VERSION_FIELD_UID2_LEN] = {0};
+
+    // uint8_t uid_len = sizeof(uid2); // taken as reference and modified
+    //                                 // by following call:
+    // hal.util->get_system_id_unformatted(uid2, uid_len);
+
+    // // 将UUID转换为十六进制字符串
+    // char uuid_str[MAVLINK_MSG_AUTOPILOT_VERSION_FIELD_UID2_LEN * 2 + 1] = {0};
+    // for (uint8_t i = 0; i < uid_len; i++) {
+    //     snprintf(&uuid_str[i * 2], 3, "%02X", uid2[i]);
+    // }
+    // send_text(MAV_SEVERITY_INFO, "APM UUID : %s", uuid_str);
 }
 
 

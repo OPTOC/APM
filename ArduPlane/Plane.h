@@ -267,7 +267,8 @@ private:
 #endif
 
 #if SB_FOLLOW_ENABLED
-    SB_Follow sb_follow{aparm};
+    // SB_Follow sb_follow{aparm};
+    SB_Follow sb_follow{aparm,g.sysid_this_mav};
 #endif
 #if SB_OSD_ENABLED
     SB_OSD sb_osd;

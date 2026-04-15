@@ -7,6 +7,7 @@ void Plane::sb_follow_init()
 }
 void Plane::sb_follow_update()
 {
+    static bool error_rtl_flag = false;
     // static uint32_t time_end = 0;
     // DBGF("mini %ld",AP_HAL::micros() - time_end);
     // time_end = AP_HAL::micros();
@@ -42,7 +43,8 @@ void Plane::sb_follow_update()
 
     Vector2f groundspeed = AP::ahrs().groundspeed_vector();//获取水平速度
     if(AP_Notify::flags.armed && plane.control_mode->mode_number() == Mode::Number::FLY_BY_WIRE_A\
-     && groundspeed.length() > 14 && plane.sb_follow._follow_id != 1 && debug_sim_type == 2)
+    //  && groundspeed.length() > 14 && plane.sb_follow._follow_id != 1 && debug_sim_type == 2)
+    && groundspeed.length() > 14 && plane.sb_follow.curr_sysid != 1 && debug_sim_type == 2)
         plane.set_mode(Mode::Number::GUIDED, ModeReason::RC_COMMAND); 
     
     if(AP_Notify::flags.armed && debug_sim_type == 0)
@@ -63,16 +65,17 @@ void Plane::sb_follow_update()
         // sb_follow.control_data_airspeed_update(nullptr,0);
         goto host_processing; 
     }else if(plane.sb_follow.error_num_type > 30 || plane.sb_follow.error_num_type == 12){
+
         plane.sb_follow.error_handling_coefficient = 0.1f;
         //问题处理
+        // 设置位置
         target_loc = ahrs.get_home();
         if(sb_follow.rtl_alt == -1)
             target_loc.alt += 8000;
         else
             target_loc.alt += sb_follow.rtl_alt * 100;
-
+        
         static uint32_t error_time_out = 0;
-        static bool error_rtl_flag = false;
         if(!error_rtl_flag)
         {
             error_rtl_flag = true;
@@ -80,12 +83,21 @@ void Plane::sb_follow_update()
         }
         if(AP_HAL::millis() - error_time_out > 10000) //10秒一次
         {
+            sb_follow.error_num_type = SB_Follow::SET_RTL_MODE;
             plane.set_mode(Mode::Number::RTL, ModeReason::RC_COMMAND); 
             error_rtl_flag = false;
             error_time_out = AP_HAL::millis();
         }
+
+        // 如果接收不到GPS数据则进行错误处理
+        if(plane.sb_follow.error_num_type == SB_Follow::CURR_POS_ERROR)
+            goto host_processing;
+
         goto error;
+    } else {
+        error_rtl_flag = false;
     }
+    
     plane.sb_follow.error_handling_coefficient = 1.0f;
     //与目标机做偏航，用于校准，加快到达目标点的速度
     offset_target_yaw = wrap_360(plane.sb_follow.target_gps_yaw + plane.sb_follow.target_bearing_yaw);
@@ -105,9 +117,11 @@ error:
     }
 host_processing:
     //错误码打印
-    if(AP_HAL::millis() - time_error > 5000) //5秒一次
+    static uint8_t error_num_type_lat = 254;
+    if(AP_HAL::millis() - time_error > 5000 || plane.sb_follow.error_num_type != error_num_type_lat) //5秒一次 或者出现不同错误码
     {
         time_error = AP_HAL::millis();
         sb_follow.put_error_num();
+        error_num_type_lat = plane.sb_follow.error_num_type;
     }
 }

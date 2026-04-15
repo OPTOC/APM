@@ -297,6 +297,7 @@ void Plane::calc_gndspeed_undershoot()
 }
 
 // method intended to be used by update_loiter
+// GUIDED会调用
 void Plane::update_loiter_update_nav(uint16_t radius)
 {
 #if HAL_QUADPLANE_ENABLED

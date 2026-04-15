@@ -151,6 +151,10 @@ typedef struct PACKED {
     int8_t off_alt;         //修改高度差
     int8_t interval;        //队形水平间距
 
+    uint8_t filt_factor;     // fc防止超调的阻尼系数
+    uint8_t min_alt;        // fc最低高度
+    int16_t home_distance_diff; // fc离家距离
+
     //控制所需数据
     int32_t lat_form;
     int32_t lon_form;

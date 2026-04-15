@@ -960,12 +960,12 @@ const AP_Param::Info Plane::var_info[] = {
     // @Group: RALLY_
     // @Path: ../libraries/AP_Rally/AP_Rally.cpp
     GOBJECT(rally,  "RALLY_",       AP_Rally),
-#endif
+#endif  
 
 #if SB_FOLLOW_ENABLED //自定义工具库功能
     // @Group: SB
     // @Path: ../libraries/SB_Follow/SB_Follow.cpp
-    GOBJECT(sb_follow,   "SBF_", SB_Follow),
+    GOBJECT(sb_follow,   "CHASE_", SB_Follow),
 #endif
 
 #if SB_OSD_ENABLED //自定义工具库功能

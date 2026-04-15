@@ -48,13 +48,15 @@ public:
     static const struct AP_Param::GroupInfo var_info[];
 
     AP_Int8  _follow_id;                //跟机ID    
+    const int16_t &curr_sysid;          //系统ID
     AP_Int8  _from_mode;                // 队形模式 参数
     AP_Int8  _alt_diff;                 //目标高度差
     AP_Int8  _off_x;                    //队形x水平差距
     AP_Int8  _off_y;                    //队形y水平差距
     AP_Int8  _min_alt;                  //跟机最低高度
-    AP_Int8 _filt_factor;              //防止超调的滤波因子
+    AP_Int8 _filt_factor;               //防止超调的滤波因子
     AP_Float  _par_pro_vel;             //快速归正参数
+    AP_Int16 _home_distance_diff;             //离家范围限制
 
     //自身数据
     AP_AHRS &ahrs = AP::ahrs(); //AHRS
@@ -63,6 +65,7 @@ public:
     uint8_t fiy_mode;           //获取当前模式
     bool curr_armed;            //是否解锁
     int16_t rtl_alt;            //RTL高度 
+    int16_t cruisingSpeed;      //巡航速度
     Location curr_loc;          //当前位置
     Location curr_home_loc;     //获取当前home位置
     int32_t curr_nav_roll_cd = 0;           //飞行器的期望横滚角
@@ -124,17 +127,24 @@ public:
         SB_FOLLOW_OK    = 0,  //无异常
         CURR_IS_HOST    = 1,  //是主机
         
-        CURR_POS_ERROR       = 31, //定位异常
-        LEADER_FORMATION_BOARD_ERROR = 32,      //目标定位获取错误
-        CONTROL_ERROR = 33,         //控制错误
-        FORMATION_ERROR = 34,       //队形错误
-        FILTER_ERROR    = 35,       //滤波错误
-        CURR_FORMATION_BOARD_ERROR      = 36,       //ELRS错误
-        LEADER_POS_TIMEOUT = 37,     //目标位置超时
+        CURR_POS_ERROR       = 31,                  //定位异常
+        LEADER_POS_ERROR = 32,                      //目标定位获取错误
+        LEADER_FORMATION_BOARD_ERROR = 33,          //目标错误
+        CONTROL_ERROR = 34,                         //控制错误
+        FORMATION_ERROR = 35,                       //队形错误
+        FILTER_ERROR    = 36,                       //滤波错误
+        CURR_FORMATION_BOARD_ERROR      = 37,       //ELRS错误  
+        LEADER_POS_TIMEOUT = 38,                    //目标位置超时
+        FORMATION_BOARD_TOOMUCH = 39,               //模块过多 (超出编队范围)
 
-        ALT_WAIN = 11,         //高度异常
+        ALT_HIGH = 10,        //高度太高
+        ALT_MIN = 11,         //高度太低
+        
         HOME_DIS_EXCEED = 12,   //离家距离超出
 
+        FORMATION_RECONNECT = 19,                   // 重新连接
+        
+        SET_RTL_MODE = 20,                       // 设置RTL模式 
         CLOSE_FUNCTION = 100, //关闭该功能
     };
     //队形模式
@@ -150,9 +160,11 @@ public:
 
 
 public:
-    SB_Follow(const AP_FixedWing &parms);
+    SB_Follow(const AP_FixedWing &parms,const int16_t &sysid_in);
     ~SB_Follow();
 
+    // 添加参数范围限制
+    void init_params(void);
     //获取单例
     static SB_Follow    *get_singleton(void) { return _singleton; }
     //目标定位、惯性、标志等状态数据更新
@@ -172,6 +184,12 @@ public:
     uint8_t sb_alter_xyoff(uint8_t _x_off,uint8_t _y_off);
     //修改队形
     uint8_t sb_alter_from_mode(uint8_t sb_alter_from_mode);
+    // 修改阻尼系数
+    uint8_t sb_alter_filt_factor(uint8_t sb_alter_filt_factor);
+    // 修改最低高度
+    uint8_t sb_alter_min_alt(uint8_t sb_alter_min_alt);
+    // 修改离家距离
+    uint8_t sb_alter_home_distance_diff(int16_t sb_alter_home_distance_diff);
     //更新游荡方向
     int8_t get_turn_direction(void);
     //错误码打印

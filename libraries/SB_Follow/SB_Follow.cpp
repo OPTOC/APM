@@ -6,31 +6,41 @@ SB_Follow *SB_Follow::_singleton;
 //准备参数  记得参数名字不能太长，有字符限制
 const AP_Param::GroupInfo SB_Follow::var_info[] = {
 
-    AP_GROUPINFO("ID", 1, SB_Follow, _follow_id, 1),
+    AP_GROUPINFO("ENABLED", 1, SB_Follow, _follow_id, 1),
 
-    AP_GROUPINFO("FMODE", 2, SB_Follow, _from_mode, 1),
+    AP_GROUPINFO("FORM", 2, SB_Follow, _from_mode, 1),
 
-    AP_GROUPINFO("ADIFF", 3, SB_Follow, _alt_diff,  -10),
+    AP_GROUPINFO("DISTX", 3, SB_Follow, _off_x,  20),
 
-    AP_GROUPINFO("OFFX", 4, SB_Follow, _off_x,  20),
+    AP_GROUPINFO("DISTY", 4, SB_Follow, _off_y,  20), 
 
-    AP_GROUPINFO("OFFY", 5, SB_Follow, _off_y,  20), 
+    AP_GROUPINFO("DISTZ", 5, SB_Follow, _alt_diff,  -10),
 
-    AP_GROUPINFO("MALT", 6, SB_Follow, _min_alt,  50), 
+    AP_GROUPINFO("RNGMAX", 6, SB_Follow, _home_distance_diff,  1000), 
 
-    AP_GROUPINFO("PPV", 7, SB_Follow, _par_pro_vel,  0.0), 
+    AP_GROUPINFO("ALTMIN", 7, SB_Follow, _min_alt,  50), 
 
-    AP_GROUPINFO("FILT", 8, SB_Follow, _filt_factor,  5), 
+    AP_GROUPINFO("DISTRATE", 8, SB_Follow, _filt_factor,  5), 
 
+    AP_GROUPINFO("TURNRATE", 9, SB_Follow, _par_pro_vel,  0.0), 
+
+    
     AP_GROUPEND
 };
 
-SB_Follow::SB_Follow(const AP_FixedWing &parms)
+void SB_Follow::init_params()
+{
+
+}
+SB_Follow::SB_Follow(const AP_FixedWing &parms,const int16_t &sysid_in)
 :aparm(parms)
+,curr_sysid(sysid_in)
 {
 
     _singleton = this;
     AP_Param::setup_object_defaults(this, var_info); //设置参数   
+
+    cruisingSpeed = aparm.airspeed_cruise;
     // ekf_init(ekf);
     
     // yawkf_init(&yawkf, 0.02);
@@ -212,6 +222,9 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
         target_speed_filt = target_speed;
 
     target_speed_control = target_speed_filt + pos_out;
+    // 出问题时，限制速度
+    if(error_num_type > 30)
+        target_speed_control = cruisingSpeed;
     //结合系统参数进行速度限幅
     target_speed_control = constrain_float(target_speed_control,aparm.airspeed_min,aparm.airspeed_max);
 
@@ -310,16 +323,18 @@ float SB_Follow::lowPassFilter(float input, float lastValue, float alpha) {
 
 uint8_t SB_Follow::sb_alter_sysid(uint8_t radar_sysid)
 {
-    if(radar_sysid !=0 && radar_sysid != _follow_id){
-        AP_Param::set_and_save_by_name("SBF_ID",radar_sysid);
+    // if(radar_sysid !=0 && radar_sysid != _follow_id){
+    //     AP_Param::set_and_save_by_name("SBF_ID",radar_sysid);
+    // }
+    if(radar_sysid !=0 && radar_sysid != curr_sysid){
+        AP_Param::set_and_save_by_name("SYSID_THISMAV",radar_sysid);
     }
-    
     return SB_FOLLOW_OK;
 }
 uint8_t SB_Follow::sb_alter_diffalt(uint8_t sb_alter_diffalt)
 {
     if(sb_alter_diffalt != _alt_diff){
-         AP_Param::set_and_save_by_name("SBF_ADIFF",sb_alter_diffalt);
+         AP_Param::set_and_save_by_name("CHASE_DISTZ",sb_alter_diffalt);
     }
     
     return SB_FOLLOW_OK;
@@ -327,8 +342,8 @@ uint8_t SB_Follow::sb_alter_diffalt(uint8_t sb_alter_diffalt)
 uint8_t SB_Follow:: sb_alter_xyoff(uint8_t _x_off,uint8_t _y_off)
 {
     if(_x_off != _off_x || _y_off != _off_y){
-        AP_Param::set_and_save_by_name("SBF_OFFX",_x_off);
-        AP_Param::set_and_save_by_name("SBF_OFFY",_y_off);
+        AP_Param::set_and_save_by_name("CHASE_DISTX",_x_off);
+        AP_Param::set_and_save_by_name("CHASE_DISTY",_y_off);
     }
     
     return SB_FOLLOW_OK;
@@ -337,7 +352,31 @@ uint8_t SB_Follow::sb_alter_from_mode(uint8_t sb_alter_from_mode)
 {
     if(sb_alter_from_mode != _from_mode){
         from_mode_old = _from_mode;
-        AP_Param::set_and_save_by_name("SBF_FMODE",sb_alter_from_mode);
+        AP_Param::set_and_save_by_name("CHASE_FMODE",sb_alter_from_mode);
+    }
+    
+    return SB_FOLLOW_OK;
+}
+uint8_t SB_Follow::sb_alter_filt_factor(uint8_t sb_alter_filt_factor)
+{
+    if(sb_alter_filt_factor != _filt_factor){
+        AP_Param::set_and_save_by_name("CHASE_DISTRATE",sb_alter_filt_factor);
+    }
+    
+    return SB_FOLLOW_OK;
+}
+uint8_t SB_Follow::sb_alter_min_alt(uint8_t sb_alter_min_alt)
+{
+    if(sb_alter_min_alt != _min_alt){
+        AP_Param::set_and_save_by_name("CHASE_ALTMIN",sb_alter_min_alt);
+    }
+    
+    return SB_FOLLOW_OK;
+}
+uint8_t SB_Follow::sb_alter_home_distance_diff(int16_t sb_alter_home_distance_diff)
+{
+    if(sb_alter_home_distance_diff != _home_distance_diff){
+        AP_Param::set_and_save_by_name("CHASE_RNGMAX",sb_alter_home_distance_diff);
     }
     
     return SB_FOLLOW_OK;
@@ -352,19 +391,26 @@ int8_t SB_Follow::get_turn_direction(void)
 //错误码打印
 void SB_Follow::put_error_num(void)
 {
+    static uint8_t error_num_type_lat = 0;;
     switch (error_num_type)
     {
     case SB_FOLLOW_OK:
-        /* code */
+        if(error_num_type_lat != error_num_type && error_num_type_lat != FORMATION_RECONNECT)
+            gcs().send_text(MAV_SEVERITY_INFO,"SkyChase Ready | Set Lead/Wingman to start");
         break;
     case CURR_IS_HOST:
+        // if(error_num_type_lat != error_num_type)
+        //     gcs().send_text(MAV_SEVERITY_INFO,"CURR_IS_HOST");
         break;
     /****************错误********************/
     case CURR_POS_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"CURR_POS_ERROR");
+        gcs().send_text(MAV_SEVERITY_INFO,"SkyChase FAIL: GPS required | Check GPS");
+        break;
+    case LEADER_POS_ERROR:
+        gcs().send_text(MAV_SEVERITY_INFO,"Wingman: Lead position frozen | Holding");
         break;
     case LEADER_FORMATION_BOARD_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"LEADER_FORMATION_BOARD_ERROR");
+        gcs().send_text(MAV_SEVERITY_INFO,"Network not ready | Check antenna");
         break;
     case CONTROL_ERROR:
         gcs().send_text(MAV_SEVERITY_INFO,"CONTROL_ERROR");
@@ -377,21 +423,34 @@ void SB_Follow::put_error_num(void)
         gcs().send_text(MAV_SEVERITY_INFO,"FILTER_ERROR");
         break;
     case CURR_FORMATION_BOARD_ERROR:
-        gcs().send_text(MAV_SEVERITY_INFO,"CURR_FORMATION_BOARD_ERROR");
+        gcs().send_text(MAV_SEVERITY_INFO,"Module offline | Check connection");
         break;
     case LEADER_POS_TIMEOUT: // 长机目标位置超时
-        gcs().send_text(MAV_SEVERITY_INFO,"LEADER_POS_TIMEOUT");
+        gcs().send_text(MAV_SEVERITY_INFO,"Wingman: Lead data timeout | Return home");
         break;    
+    case FORMATION_BOARD_TOOMUCH:
+        gcs().send_text(MAV_SEVERITY_INFO,"FORMATION_BOARD_TOOMUCH");
+        break;
     /****************警告********************/
-    case ALT_WAIN:
-        gcs().send_text(MAV_SEVERITY_INFO,"ALT_WING");
+    case ALT_HIGH:
+        gcs().send_text(MAV_SEVERITY_INFO,"Wingman: Altitude limited — Min 120m");
+        break;
+    case ALT_MIN:
+        gcs().send_text(MAV_SEVERITY_INFO,"Wingman: Altitude limited — Max 50m");
         break;
     case HOME_DIS_EXCEED:
-        gcs().send_text(MAV_SEVERITY_INFO,"HOME_DIS_EXCEED");
+        gcs().send_text(MAV_SEVERITY_INFO,"Wingman: Safety limit reached | Returning home");
+        break;
+    case FORMATION_RECONNECT:
+        gcs().send_text(MAV_SEVERITY_INFO,"Wingman: Lead recovered | Resume following");
+        break;
+    case SET_RTL_MODE:
+        gcs().send_text(MAV_SEVERITY_INFO,"Exit SkyChase | Switch to GUIDED to restart");
         break;
     default:
         break;
     }
+    error_num_type_lat = error_num_type;
 }
 
 

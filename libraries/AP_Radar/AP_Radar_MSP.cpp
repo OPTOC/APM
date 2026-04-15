@@ -94,7 +94,14 @@ void AP_Radar_MSP::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
         sb_follow->temp_interval = pkt.interval;
         sb_follow->sb_alter_xyoff(interval,interval);
         sb_follow->sb_alter_from_mode(pkt.form_mode);
+        sb_follow->sb_alter_home_distance_diff(pkt.home_distance_diff);
     }
+    if (pkt.gcs_target_id == sb_follow->curr_sysid)
+    {
+        sb_follow->sb_alter_filt_factor(pkt.filt_factor);
+        sb_follow->sb_alter_min_alt(pkt.min_alt);
+    }
+    
     // gcs().send_text(MAV_SEVERITY_INFO,"yaw %d %ld",sb_follow->target_gps_yaw,pkt.target_gps_yaw); 
 #endif
 #ifdef DEBUG_RADAR_DATA
