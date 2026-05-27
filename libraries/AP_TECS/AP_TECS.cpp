@@ -1071,23 +1071,25 @@ void AP_TECS::_update_pitch(void)
         pitch_damp = _land_pitch_damp;
     }
     // SEBdot_dem_total = 比能量平衡变化率需求 + 比能量平衡变化率误差 * 阻尼增益
+    // 加入阻尼后的比能量变化率需求     
     float SEBdot_dem_total = SEBdot_dem + SEBdot_error * pitch_damp;
     
     // inverse of gain from SEB to pitch angle
-    // 这个增益将能量变化率转换为俯仰角
-    float gainInv = (_TAS_state * GRAVITY_MSS);
+    // 这个增益将能量变化率转换为俯仰角(势能转换增益)
+    float gainInv = (_TAS_state * GRAVITY_MSS);  // 高度速度h_v = v * sin(θ) = v * θ  重力势能 = h_v * g = g * v * θ
 
     // During climbout/takeoff, bias the demanded pitch angle so that zero speed error produces a pitch angle
     // demand equal to the minimum value (which is )set by the mission plan during this mode). Otherwise the
     // integrator has to catch up before the nose can be raised to reduce speed during climbout.
     if (_flight_stage == AP_FixedWing::FlightStage::TAKEOFF || _flight_stage == AP_FixedWing::FlightStage::ABORT_LANDING) {
-        SEBdot_dem_total += _PITCHminf * gainInv;
+        SEBdot_dem_total += _PITCHminf * gainInv; // 提前添加最小势能变化
     }
 
     // don't allow the integrator to rise by more than 20% of its full
     // Calculate max and min values for integrator state that will allow for no more than
     // 5deg of saturation. This allows for some pitch variation due to gusts before the
     // integrator is clipped. Otherwise the effectiveness of the integrator will be reduced in turbulence
+    // 限制变化率积分最大值最小值
     float integSEBdot_min = (gainInv * (_PITCHminf - radians(5.0f))) - SEBdot_dem_total;
     float integSEBdot_max = (gainInv * (_PITCHmaxf + radians(5.0f))) - SEBdot_dem_total;
 
@@ -1099,7 +1101,8 @@ void AP_TECS::_update_pitch(void)
     float integSEB_range = integSEBdot_max - integSEBdot_min;
     float integSEB_delta = constrain_float(SEBdot_error * _get_i_gain() * _DT, -integSEB_range*0.1f, integSEB_range*0.1f);
 
-    // predict what pitch will be with uncontrained integration
+    // predict what pitch will be with uncontrained integration 为了计算限制器的范围
+    // 比能量变化率 = 俯仰角 × 真空速 × 重力加速度    俯仰角 = 比能量变化率 / (真空速 × 重力加速度) 
     _pitch_dem_unc = (SEBdot_dem_total + _integSEBdot + integSEB_delta + _integKE) / gainInv;
 
     // integrate SEB rate error and apply integrator state limits
