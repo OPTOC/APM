@@ -768,6 +768,8 @@ void NavEKF3_core::UpdateStrapdownEquationsNED()
     // the delta angle rotation quaternion and normalise
     // apply correction for earth's rotation rate
     // % * - and + operators have been overloaded
+    // 四元数状态更新
+    // delAngCorrected 为校正后的角增量△θ
     stateStruct.quat.rotate(delAngCorrected - prevTnb * earthRateNED*imuDataDelayed.delAngDT);
 
     stateStruct.quat.normalize();
@@ -777,8 +779,8 @@ void NavEKF3_core::UpdateStrapdownEquationsNED()
     // have been rotated into that frame
     // * and + operators have been overloaded
     Vector3F delVelNav;  // delta velocity vector in earth axes
-    delVelNav  = prevTnb.mul_transpose(delVelCorrected);
-    delVelNav.z += GRAVITY_MSS*imuDataDelayed.delVelDT;
+    delVelNav  = prevTnb.mul_transpose(delVelCorrected);// 机体坐标系->导航坐标系  速度
+    delVelNav.z += GRAVITY_MSS*imuDataDelayed.delVelDT; // 需要加上重力加速度分量，因为IMU测量的加速度不包含重力加速度，而在导航坐标系中需要包含重力加速度分量来计算正确的速度和位置。
 
     // calculate the nav to body cosine matrix
     stateStruct.quat.inverse().rotation_matrix(prevTnb);
