@@ -5,6 +5,7 @@
 static const char* param_mask_name[] = {
     "RLL",
     "RLL_RATE_",
+    "PTCH",
     "ACRO_ROLL_RATE",
     "ACRO_PITCH_RATE",
     "ACRO_YAW_RATE",
