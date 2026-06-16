@@ -4116,6 +4116,12 @@ void GCS_MAVLINK::handle_message(const mavlink_message_t &msg)
         break;
 #endif
 
+#ifdef SB_FOLLOW_ENABLED
+    case MAVLINK_MSG_ID_RADAR_PEER:
+        handle_radar_peer(msg);
+        break;
+#endif
+
     case MAVLINK_MSG_ID_STATUSTEXT:
         handle_statustext(msg);
         break;
@@ -5822,6 +5828,61 @@ void GCS_MAVLINK::send_elrs_data() const
                                throttle_input, yaw_input, home_lat, home_lon,
                                rel_alt_cm, ground_course_cd,
                                fix_type, num_sats, gps_lat, gps_lon, speed_cms);
+}
+#endif  // SB_FOLLOW_ENABLED
+
+#ifdef SB_FOLLOW_ENABLED
+// 接收 MAVLink RADAR_PEER 消息（原 MSP radar_pos），写入 AP_Radar 的 peers[] 数组，
+// 供 SB_Follow::target_status_data_update() 后续读取使用。
+void GCS_MAVLINK::handle_radar_peer(const mavlink_message_t &msg)
+{
+    AP_Radar *ap_radar = AP_Radar::get_singleton();
+    if (ap_radar == nullptr) {
+        return;
+    }
+    SB_Follow *sb_follow = AP::sb_follow();
+
+    mavlink_radar_peer_t pkt;
+    mavlink_msg_radar_peer_decode(&msg, &pkt);
+
+    // 写入 AP_Radar 内部 state.peers[] 数组（与 AP_Radar_MSP::handle_msp 行为一致）
+    const uint8_t id = pkt.radar_no;
+    if (id >= RADAR_MAX_PEERS) {
+        return;
+    }
+
+    // 通过 get_peer 取出当前 state，单点更新对应 peer 后整体回传
+    AP_Radar::Radar_state state = {};
+    for (uint8_t i = 0; i < RADAR_MAX_PEERS; i++) {
+        state.peers[i] = ap_radar->get_peer(i);
+    }
+    state.peers[id].radar_no        = pkt.radar_no;
+    state.peers[id].state           = pkt.state;
+    state.peers[id].location        = Location(pkt.lat, pkt.lon, pkt.alt, Location::AltFrame::ABSOLUTE);
+    state.peers[id].location_form   = Location(pkt.lat_form, pkt.lon_form, pkt.alt_form, Location::AltFrame::ABSOLUTE);
+    state.peers[id].heading         = pkt.heading;
+    state.peers[id].speed           = pkt.speed;
+    state.peers[id].target_nav_roll_cd = pkt.target_nav_roll_cd;
+    state.peers[id].lq              = pkt.lq;
+    state.peers[id].last_update     = AP_HAL::millis();
+    state.peers[id].sys_id          = pkt.sys_id;
+    state.peers[id].time_cycle      = pkt.time_cycle;
+    state.peers[id].lost_pack       = pkt.lost_pack;
+    state.peers[id].target_distance_control_error = pkt.target_distance_control_error;
+    state.peers[id].target_gps_yaw  = pkt.target_gps_yaw;
+    state.peers[id].curr_gps_yaw    = pkt.curr_gps_yaw;
+    state.peers[id].target_sight_yaw   = pkt.target_sight_yaw;
+    state.peers[id].target_bearing_yaw = pkt.target_bearing_yaw;
+    state.peers[id].target_clip_yaw    = pkt.target_clip_yaw;
+    state.peers[id].from_mode       = pkt.from_mode;
+    state.peers[id].error_num_type  = pkt.error_num_type;
+    state.peers[id].ELRS_data_update = AP_HAL::millis();
+    ap_radar->update_state(state);
+
+    // 若 SB_Follow 处于活跃状态，触发其目标状态更新
+    if (sb_follow != nullptr) {
+        sb_follow->target_status_data_update();
+    }
 }
 #endif  // SB_FOLLOW_ENABLED
 

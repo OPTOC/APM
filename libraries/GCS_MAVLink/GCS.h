@@ -783,6 +783,7 @@ private:
 
 #ifdef SB_FOLLOW_ENABLED
     void send_elrs_data() const;
+    void handle_radar_peer(const mavlink_message_t &msg);
 #endif
 
     static bool command_long_stores_location(const MAV_CMD command);

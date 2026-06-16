@@ -124,7 +124,11 @@ public:
 
     // returns the next peer with healthy data
     uint8_t get_next_healthy_peer(uint8_t current_id);
-    
+
+    // method called by backend to update frontend state.
+    // 同样允许外部（GCS_MAVLink::handle_radar_peer 等）直接更新内部 state。
+    void update_state(const Radar_state &state);
+
     // parameter var info table
     static const struct AP_Param::GroupInfo var_info[];
 
@@ -140,9 +144,6 @@ private:
 
     // parameters
     AP_Enum<Type>  _type;           // user configurable sensor type
-
-    // method called by backend to update frontend state:
-    void update_state(const Radar_state &state);
 
     // state filled in by backend
     struct Radar_state _state;
