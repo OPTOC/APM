@@ -27,6 +27,7 @@
 #include <AP_Winch/AP_Winch_config.h>
 
 #include "ap_message.h"
+#include <SB_Follow/SB_Follow.h>
 
 #define GCS_DEBUG_SEND_MESSAGE_TIMINGS 0
 
@@ -779,6 +780,10 @@ private:
 
     MAV_RESULT handle_servorelay_message(const mavlink_command_int_t &packet);
     bool send_relay_status() const;
+
+#ifdef SB_FOLLOW_ENABLED
+    void send_elrs_data() const;
+#endif
 
     static bool command_long_stores_location(const MAV_CMD command);
 

@@ -1087,6 +1087,9 @@ ap_message GCS_MAVLINK::mavlink_id_to_ap_message_id(const uint32_t mavlink_id) c
 #if AP_MAVLINK_MSG_RELAY_STATUS_ENABLED
         { MAVLINK_MSG_ID_RELAY_STATUS, MSG_RELAY_STATUS},
 #endif
+#ifdef SB_FOLLOW_ENABLED
+        { MAVLINK_MSG_ID_ELRS_DATA, MSG_ELRS_DATA},
+#endif
             };
 
     for (uint8_t i=0; i<ARRAY_SIZE(map); i++) {
@@ -5745,6 +5748,83 @@ bool GCS_MAVLINK::send_relay_status() const
 }
 #endif  // AP_MAVLINK_MSG_RELAY_STATUS_ENABLED
 
+#if SB_FOLLOW_ENABLED
+// 周期性发送编队/GPS 合并数据（10Hz），原 MSP_ELRS_DATA + MSP_RAW_GPS
+// 字段布局见 mavlink/v2.0/ardupilotmega/mavlink_msg_elrs_data.h
+void GCS_MAVLINK::send_elrs_data() const
+{
+    SB_Follow *sb_follow = AP::sb_follow();
+    if (sb_follow == nullptr) {
+        return;
+    }
+
+    // gps_state 字段：fix_type/num_sats/lat/lon/alt_m/speed_cms/ground_course_cd
+    uint8_t  fix_type = 0;
+    uint8_t  num_sats = 0;
+    int32_t  gps_lat = 0;
+    int32_t  gps_lon = 0;
+    uint16_t speed_cms = 0;
+    uint16_t rel_alt_cm = 0;
+    uint16_t ground_course_cd = 0;
+
+    // 1. GPS
+    {
+        AP_GPS &gps = AP::gps();
+        WITH_SEMAPHORE(gps.get_semaphore());
+        fix_type = (gps.status() >= AP_GPS::GPS_Status::GPS_OK_FIX_3D) ? 2 : 0;
+        num_sats = gps.num_sats();
+        if (fix_type > 0) {
+            const Location &loc = AP::gps().location();
+            gps_lat = loc.lat;
+            gps_lon = loc.lng;
+            speed_cms = (uint16_t)(gps.ground_speed() * 100);
+            ground_course_cd = (uint16_t)gps.ground_course_cd();
+        }
+    }
+
+    // 2. 相对高度、航向角
+    {
+        AP_AHRS &ahrs = AP::ahrs();
+        WITH_SEMAPHORE(ahrs.get_semaphore());
+        float alt;
+        ahrs.get_relative_position_D_home(alt);
+        rel_alt_cm = (uint16_t)(-alt * 100); // 单位cm
+        ground_course_cd = (uint16_t)(ahrs.yaw_sensor * 0.1f); // 0~36000
+    }
+
+    // 3. 有空速计则覆盖 speed_cms
+    if (AP::ahrs().using_airspeed_sensor()) {
+        float airspeed_ms = 0.0f;
+        if (AP::ahrs().airspeed_estimate(airspeed_ms)) {
+            speed_cms = (uint16_t)(airspeed_ms * 100); // cm/s
+        }
+    }
+
+    // 4. 打包发送
+    const int8_t  interval          = sb_follow->temp_interval;
+    const uint8_t sysid             = (uint8_t)sb_follow->curr_sysid;
+    const int8_t  off_alt           = (int8_t)sb_follow->_alt_diff;
+    const uint8_t from_mode         = (uint8_t)sb_follow->_from_mode;
+    const uint8_t filt_factor       = (uint8_t)sb_follow->_filt_factor;
+    const uint8_t min_alt           = (uint8_t)sb_follow->_min_alt;
+    const int16_t home_distance_diff= (int16_t)sb_follow->_home_distance_diff;
+    const int8_t  open_follow       = (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0);
+    const int8_t  armed             = (int8_t)sb_follow->curr_armed;
+    const int16_t curr_nav_roll_cd  = (int16_t)sb_follow->curr_nav_roll_cd;
+    const float   throttle_input    = (float)sb_follow->throttle_input;
+    const float   yaw_input         = (float)sb_follow->yaw_input;
+    const int32_t home_lat          = sb_follow->curr_home_loc.lat;
+    const int32_t home_lon          = sb_follow->curr_home_loc.lng;
+    gcs().send_text(MAV_SEVERITY_INFO,"send ELRS_DATA");
+    mavlink_msg_elrs_data_send(chan,
+                               sysid, off_alt, interval, from_mode, filt_factor, min_alt,
+                               home_distance_diff, open_follow, armed, curr_nav_roll_cd,
+                               throttle_input, yaw_input, home_lat, home_lon,
+                               rel_alt_cm, ground_course_cd,
+                               fix_type, num_sats, gps_lat, gps_lon, speed_cms);
+}
+#endif  // SB_FOLLOW_ENABLED
+
 void GCS_MAVLINK::send_autopilot_state_for_gimbal_device() const
 {
     // get attitude
@@ -6242,6 +6322,13 @@ bool GCS_MAVLINK::try_send_message(const enum ap_message id)
         break;
 #endif
 
+#ifdef SB_FOLLOW_ENABLED
+    case MSG_ELRS_DATA:
+        CHECK_PAYLOAD_SIZE(ELRS_DATA);
+        send_elrs_data();
+        break;
+#endif
+
     default:
         // try_send_message must always at some stage return true for
         // a message, or we will attempt to infinitely retry the
@@ -6477,6 +6564,10 @@ void GCS_MAVLINK::initialise_message_intervals_from_streamrates()
     }
 #else
     set_mavlink_message_id_interval(MAVLINK_MSG_ID_HEARTBEAT, 1000);
+#endif
+#if SB_FOLLOW_ENABLED
+    // ELRS_DATA 强制 10Hz 固定发送（原 MSP_ELRS_DATA + MSP_RAW_GPS 合并包）
+    set_mavlink_message_id_interval(MAVLINK_MSG_ID_ELRS_DATA, 100);
 #endif
 }
 

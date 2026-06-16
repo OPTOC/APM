@@ -668,6 +668,9 @@ static const ap_message STREAM_EXTRA1_msgs[] = {
 #if AP_AIRSPEED_HYGROMETER_ENABLE
     MSG_HYGROMETER,
 #endif
+#if SB_FOLLOW_ENABLED
+    MSG_ELRS_DATA,
+#endif
 };
 static const ap_message STREAM_EXTRA2_msgs[] = {
     MSG_VFR_HUD
