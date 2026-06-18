@@ -50,11 +50,11 @@ typedef struct radar_peer_t {
     int16_t target_nav_roll_cd;
     uint8_t lq;
     uint32_t last_update;
-    
+
     uint8_t sys_id; //FOLLOW 获取系统ID
     uint16_t time_cycle; //雷达数据接收间隔
     uint32_t lost_pack; //无线通讯丢包数
-    
+
     int32_t target_gps_yaw;                 //目标基于GPS的航向
     int32_t curr_gps_yaw;                   //自身gps角度
     float target_distance_control_error;    //目标距离误差
@@ -68,6 +68,15 @@ typedef struct radar_peer_t {
 
     //APM自定义
     uint32_t ELRS_data_update; //数据更新时间
+
+    // 新增字段(对齐 ESP32 端 msp_radar_pos_t,RADAR_PEER msgid=228 补齐后)
+    uint8_t curr_id;             // 自身雷达ID
+    uint8_t gcs_target_id;       // 地面站请求的雷达ID
+    int8_t off_alt;              // 高度差(m)
+    int8_t interval;             // 队形水平间距(cm)
+    uint8_t filt_factor;         // 阻尼系数
+    uint8_t min_alt;             // 最低跟随高度(m)
+    int16_t home_distance_diff;  // 离家距离限制(m)
 } radar_peer_t;
 
 class Radar_backend;

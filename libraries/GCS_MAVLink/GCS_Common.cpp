@@ -5891,8 +5891,16 @@ void GCS_MAVLINK::handle_radar_peer(const mavlink_message_t &msg)
     state.peers[id].from_mode       = pkt.from_mode;
     state.peers[id].error_num_type  = pkt.error_num_type;
     state.peers[id].ELRS_data_update = AP_HAL::millis();
+    // 新增字段(对齐 ESP32 端 msp_radar_pos_t)
+    state.peers[id].curr_id         = pkt.curr_id;
+    state.peers[id].gcs_target_id   = pkt.gcs_target_id;
+    state.peers[id].off_alt         = pkt.off_alt;
+    state.peers[id].interval        = pkt.interval;
+    state.peers[id].filt_factor     = pkt.filt_factor;
+    state.peers[id].min_alt         = pkt.min_alt;
+    state.peers[id].home_distance_diff = pkt.home_distance_diff;
     ap_radar->update_state(state);
-
+    // gcs().send_text(MAV_SEVERITY_INFO,"RECEIVED");
     // 若 SB_Follow 处于活跃状态，触发其目标状态更新
     if (sb_follow != nullptr) {
         sb_follow->target_status_data_update();
