@@ -5807,21 +5807,35 @@ void GCS_MAVLINK::send_elrs_data() const
     }
 
     // 4. 打包发送
-    const int8_t  interval          = sb_follow->temp_interval;
-    const uint8_t sysid             = (uint8_t)sb_follow->curr_sysid;
-    const int8_t  off_alt           = (int8_t)sb_follow->_alt_diff;
-    const uint8_t from_mode         = (uint8_t)sb_follow->_from_mode;
-    const uint8_t filt_factor       = (uint8_t)sb_follow->_filt_factor;
-    const uint8_t min_alt           = (uint8_t)sb_follow->_min_alt;
-    const int16_t home_distance_diff= (int16_t)sb_follow->_home_distance_diff;
-    const int8_t  open_follow       = (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0);
-    const int8_t  armed             = (int8_t)sb_follow->curr_armed;
-    const int16_t curr_nav_roll_cd  = (int16_t)sb_follow->curr_nav_roll_cd;
-    const float   throttle_input    = (float)sb_follow->throttle_input;
-    const float   yaw_input         = (float)sb_follow->yaw_input;
-    const int32_t home_lat          = sb_follow->curr_home_loc.lat;
-    const int32_t home_lon          = sb_follow->curr_home_loc.lng;
-    gcs().send_text(MAV_SEVERITY_INFO,"send ELRS_DATA");
+    // const int8_t  interval          = sb_follow->temp_interval;
+    // const uint8_t sysid             = (uint8_t)sb_follow->curr_sysid;
+    // const int8_t  off_alt           = (int8_t)sb_follow->_alt_diff;
+    // const uint8_t from_mode         = (uint8_t)sb_follow->_from_mode;
+    // const uint8_t filt_factor       = (uint8_t)sb_follow->_filt_factor;
+    // const uint8_t min_alt           = (uint8_t)sb_follow->_min_alt;
+    // const int16_t home_distance_diff= (int16_t)sb_follow->_home_distance_diff;
+    // const int8_t  open_follow       = (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0);
+    // const int8_t  armed             = (int8_t)sb_follow->curr_armed;
+    // const int16_t curr_nav_roll_cd  = (int16_t)sb_follow->curr_nav_roll_cd;
+    // const float   throttle_input    = (float)sb_follow->throttle_input;
+    // const float   yaw_input         = (float)sb_follow->yaw_input;
+    // const int32_t home_lat          = sb_follow->curr_home_loc.lat;
+    // const int32_t home_lon          = sb_follow->curr_home_loc.lng;
+    const int8_t  interval          = 1;
+    const uint8_t sysid             = 1;
+    const int8_t  off_alt           = 1;
+    const uint8_t from_mode         = 1;
+    const uint8_t filt_factor       = 1;
+    const uint8_t min_alt           = 1;
+    const int16_t home_distance_diff= 1;
+    const int8_t  open_follow       = 1;
+    const int8_t  armed             = 1;
+    const int16_t curr_nav_roll_cd  = 1;
+    const float   throttle_input    = 1;
+    const float   yaw_input         = 1;
+    const int32_t home_lat          = 1;
+    const int32_t home_lon          = 1;
+    // gcs().send_text(MAV_SEVERITY_INFO,"send ELRS_DATA");
     mavlink_msg_elrs_data_send(chan,
                                sysid, off_alt, interval, from_mode, filt_factor, min_alt,
                                home_distance_diff, open_follow, armed, curr_nav_roll_cd,
