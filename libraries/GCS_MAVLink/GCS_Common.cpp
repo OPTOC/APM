@@ -5806,35 +5806,38 @@ void GCS_MAVLINK::send_elrs_data() const
         }
     }
 
-    // 4. 打包发送
-    // const int8_t  interval          = sb_follow->temp_interval;
-    // const uint8_t sysid             = (uint8_t)sb_follow->curr_sysid;
-    // const int8_t  off_alt           = (int8_t)sb_follow->_alt_diff;
-    // const uint8_t from_mode         = (uint8_t)sb_follow->_from_mode;
-    // const uint8_t filt_factor       = (uint8_t)sb_follow->_filt_factor;
-    // const uint8_t min_alt           = (uint8_t)sb_follow->_min_alt;
-    // const int16_t home_distance_diff= (int16_t)sb_follow->_home_distance_diff;
-    // const int8_t  open_follow       = (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0);
-    // const int8_t  armed             = (int8_t)sb_follow->curr_armed;
-    // const int16_t curr_nav_roll_cd  = (int16_t)sb_follow->curr_nav_roll_cd;
-    // const float   throttle_input    = (float)sb_follow->throttle_input;
-    // const float   yaw_input         = (float)sb_follow->yaw_input;
-    // const int32_t home_lat          = sb_follow->curr_home_loc.lat;
-    // const int32_t home_lon          = sb_follow->curr_home_loc.lng;
-    const int8_t  interval          = 1;
-    const uint8_t sysid             = 1;
-    const int8_t  off_alt           = 1;
-    const uint8_t from_mode         = 1;
-    const uint8_t filt_factor       = 1;
-    const uint8_t min_alt           = 1;
-    const int16_t home_distance_diff= 1;
-    const int8_t  open_follow       = 1;
-    const int8_t  armed             = 1;
-    const int16_t curr_nav_roll_cd  = 1;
-    const float   throttle_input    = 1;
-    const float   yaw_input         = 1;
-    const int32_t home_lat          = 1;
-    const int32_t home_lon          = 1;
+    // 4. 打包发送：读取 SB_Follow 内部状态，与 target_status_data_update(主循环)写入互斥
+    int8_t  interval;
+    uint8_t sysid;
+    int8_t  off_alt;
+    uint8_t from_mode;
+    uint8_t filt_factor;
+    uint8_t min_alt;
+    int16_t home_distance_diff;
+    int8_t  open_follow;
+    int8_t  armed;
+    int16_t curr_nav_roll_cd;
+    float   throttle_input;
+    float   yaw_input;
+    int32_t home_lat;
+    int32_t home_lon;
+    {
+        WITH_SEMAPHORE(sb_follow->_state_sem);
+        interval           = sb_follow->temp_interval;
+        sysid              = (uint8_t)sb_follow->curr_sysid;
+        off_alt            = (int8_t)sb_follow->_alt_diff;
+        from_mode          = (uint8_t)sb_follow->_from_mode;
+        filt_factor        = (uint8_t)sb_follow->_filt_factor;
+        min_alt            = (uint8_t)sb_follow->_min_alt;
+        home_distance_diff = (int16_t)sb_follow->_home_distance_diff;
+        open_follow        = (int8_t)(sb_follow->fiy_mode == 15 ? 1 : 0);
+        armed              = (int8_t)sb_follow->curr_armed;
+        curr_nav_roll_cd   = (int16_t)sb_follow->curr_nav_roll_cd;
+        throttle_input     = (float)sb_follow->throttle_input;
+        yaw_input          = (float)sb_follow->yaw_input;
+        home_lat           = sb_follow->curr_home_loc.lat;
+        home_lon           = sb_follow->curr_home_loc.lng;
+    }
     // gcs().send_text(MAV_SEVERITY_INFO,"send ELRS_DATA");
     mavlink_msg_elrs_data_send(chan,
                                throttle_input, yaw_input, home_lat, home_lon,
@@ -5854,56 +5857,70 @@ void GCS_MAVLINK::handle_radar_peer(const mavlink_message_t &msg)
     if (ap_radar == nullptr) {
         return;
     }
-    SB_Follow *sb_follow = AP::sb_follow();
 
     mavlink_radar_peer_t pkt;
     mavlink_msg_radar_peer_decode(&msg, &pkt);
 
-    // 写入 AP_Radar 内部 state.peers[] 数组（与 AP_Radar_MSP::handle_msp 行为一致）
     const uint8_t id = pkt.radar_no;
     if (id >= RADAR_MAX_PEERS) {
         return;
     }
 
-    // 通过 get_peer 取出当前 state，单点更新对应 peer 后整体回传
-    AP_Radar::Radar_state state = {};
-    for (uint8_t i = 0; i < RADAR_MAX_PEERS; i++) {
-        state.peers[i] = ap_radar->get_peer(i);
-    }
-    state.peers[id].radar_no        = pkt.radar_no;
-    state.peers[id].state           = pkt.state;
-    state.peers[id].location        = Location(pkt.lat, pkt.lon, pkt.alt, Location::AltFrame::ABSOLUTE);
-    state.peers[id].location_form   = Location(pkt.lat_form, pkt.lon_form, pkt.alt_form, Location::AltFrame::ABSOLUTE);
-    state.peers[id].heading         = pkt.heading;
-    state.peers[id].speed           = pkt.speed;
-    state.peers[id].target_nav_roll_cd = pkt.target_nav_roll_cd;
-    state.peers[id].lq              = pkt.lq;
-    state.peers[id].last_update     = AP_HAL::millis();
-    state.peers[id].sys_id          = pkt.sys_id;
-    state.peers[id].time_cycle      = pkt.time_cycle;
-    state.peers[id].lost_pack       = pkt.lost_pack;
-    state.peers[id].target_distance_control_error = pkt.target_distance_control_error;
-    state.peers[id].target_gps_yaw  = pkt.target_gps_yaw;
-    state.peers[id].curr_gps_yaw    = pkt.curr_gps_yaw;
-    state.peers[id].target_sight_yaw   = pkt.target_sight_yaw;
-    state.peers[id].target_bearing_yaw = pkt.target_bearing_yaw;
-    state.peers[id].target_clip_yaw    = pkt.target_clip_yaw;
-    state.peers[id].from_mode       = pkt.from_mode;
-    state.peers[id].error_num_type  = pkt.error_num_type;
-    state.peers[id].ELRS_data_update = AP_HAL::millis();
+    // 单点构造该 peer，update_peer 内部加锁整体写入 _state.peers[id]
+    //（消除 A-B-A 丢更新与 Location 撕裂，且保留其余 peer，不读旧 state）
+    radar_peer_t peer = {};
+    peer.radar_no        = pkt.radar_no;
+    peer.state           = pkt.state;
+    peer.location        = Location(pkt.lat, pkt.lon, pkt.alt, Location::AltFrame::ABSOLUTE);
+    peer.location_form   = Location(pkt.lat_form, pkt.lon_form, pkt.alt_form, Location::AltFrame::ABSOLUTE);
+    peer.heading         = pkt.heading;
+    peer.speed           = pkt.speed;
+    peer.target_nav_roll_cd = pkt.target_nav_roll_cd;
+    peer.lq              = pkt.lq;
+    peer.last_update     = AP_HAL::millis();
+    peer.sys_id          = pkt.sys_id;
+    peer.time_cycle      = pkt.time_cycle;
+    peer.lost_pack       = pkt.lost_pack;
+    peer.target_distance_control_error = pkt.target_distance_control_error;
+    peer.target_gps_yaw  = pkt.target_gps_yaw;
+    peer.curr_gps_yaw    = pkt.curr_gps_yaw;
+    peer.target_sight_yaw   = pkt.target_sight_yaw;
+    peer.target_bearing_yaw = pkt.target_bearing_yaw;
+    peer.target_clip_yaw    = pkt.target_clip_yaw;
+    peer.from_mode       = pkt.from_mode;
+    peer.error_num_type  = pkt.error_num_type;
+    peer.ELRS_data_update = AP_HAL::millis();
     // 新增字段(对齐 ESP32 端 msp_radar_pos_t)
-    state.peers[id].curr_id         = pkt.curr_id;
-    state.peers[id].gcs_target_id   = pkt.gcs_target_id;
-    state.peers[id].off_alt         = pkt.off_alt;
-    state.peers[id].interval        = pkt.interval;
-    state.peers[id].filt_factor     = pkt.filt_factor;
-    state.peers[id].min_alt         = pkt.min_alt;
-    state.peers[id].home_distance_diff = pkt.home_distance_diff;
-    ap_radar->update_state(state);
-    // gcs().send_text(MAV_SEVERITY_INFO,"RECEIVED");
-    // 若 SB_Follow 处于活跃状态，触发其目标状态更新
+    peer.curr_id         = pkt.curr_id;
+    peer.gcs_target_id   = pkt.gcs_target_id;
+    peer.off_alt         = pkt.off_alt;
+    peer.interval        = pkt.interval;
+    peer.filt_factor     = pkt.filt_factor;
+    peer.min_alt         = pkt.min_alt;
+    peer.home_distance_diff = pkt.home_distance_diff;
+    ap_radar->update_peer(id, peer);
+
+    // 业务调用：改本机 AP_Param（与原 AP_Radar_MSP::handle_msp 行为一致）。
+    // target_status_data_update 已由主循环 20Hz 调度，此处不再调用。
+    SB_Follow *sb_follow = AP::sb_follow();
     if (sb_follow != nullptr) {
-        sb_follow->target_status_data_update();
+        WITH_SEMAPHORE(sb_follow->_state_sem);
+        // 修改系统ID —— 始终
+        sb_follow->sb_alter_sysid(pkt.curr_id);
+        // 队形/高度差/离家距离 —— 主机或地面站指向本编队
+        if (pkt.sys_id == 1 || pkt.gcs_target_id == 1) {
+            sb_follow->sb_alter_diffalt(pkt.off_alt);
+            const int8_t interval = rint(pkt.interval * 0.707);
+            sb_follow->temp_interval = pkt.interval;
+            sb_follow->sb_alter_xyoff(interval, interval);
+            sb_follow->sb_alter_from_mode(pkt.from_mode);
+            sb_follow->sb_alter_home_distance_diff(pkt.home_distance_diff);
+        }
+        // 阻尼系数/最低高度 —— 地面站请求的雷达ID 等于本机
+        if (pkt.gcs_target_id == sb_follow->curr_sysid) {
+            sb_follow->sb_alter_filt_factor(pkt.filt_factor);
+            sb_follow->sb_alter_min_alt(pkt.min_alt);
+        }
     }
 }
 #endif  // SB_FOLLOW_ENABLED

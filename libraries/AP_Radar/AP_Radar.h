@@ -31,6 +31,7 @@
  */
 
 #include <AP_MSP/msp.h>
+#include <AP_HAL/Semaphores.h>
 #include <AP_Math/AP_Math.h>
 #include <GCS_MAVLink/GCS_MAVLink.h>
 #include <AP_Common/Location.h>
@@ -122,8 +123,11 @@ public:
         radar_peer_t peers[RADAR_MAX_PEERS];   // container for peer statuses
     };
 
-    // return peer at index
+    // return peer at index (加锁拷贝)
     radar_peer_t get_peer(uint8_t id);
+
+    // 加锁拷贝 peer 到 out，id 越界返回 false（读侧避免拷贝期间被并发写撕裂）
+    bool get_peer_locked(uint8_t id, radar_peer_t &out);
 
     // return true if peer has been updated recently with valid data
     bool get_peer_healthy(uint8_t id);
@@ -137,6 +141,9 @@ public:
     // method called by backend to update frontend state.
     // 同样允许外部（GCS_MAVLink::handle_radar_peer 等）直接更新内部 state。
     void update_state(const Radar_state &state);
+
+    // 单点加锁更新单个 peer（消除 A-B-A 丢更新与 Location 撕裂，保留其余 peer）
+    void update_peer(uint8_t id, const radar_peer_t &peer);
 
     // parameter var info table
     static const struct AP_Param::GroupInfo var_info[];
@@ -156,6 +163,9 @@ private:
 
     // state filled in by backend
     struct Radar_state _state;
+
+    // 保护 _state.peers[] 的读写（IO 线程写 / 主循环、OSD 读）
+    HAL_Semaphore _state_sem;
 
     uint32_t _last_update_ms;        // millis() time of last update
 

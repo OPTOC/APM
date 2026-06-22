@@ -117,6 +117,10 @@ public:
     /*********************仿真数据**************************/
     start_data start_data_sim;
     
+    // 保护被 GCS_MAVLINK::send_elrs_data / handle_radar_peer(IO 线程) 读写、
+    // 与 target_status_data_update(主循环) 写入互斥的内部状态
+    HAL_Semaphore _state_sem;
+
     //定义静态变量，单例
     static SB_Follow *_singleton;
     /************************辅助变量****************************/

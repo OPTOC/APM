@@ -51,7 +51,4 @@ protected:
 
     // update the frontend
     void _update_frontend(const struct AP_Radar::Radar_state &state);
-
-    // semaphore for access to shared frontend data
-    HAL_Semaphore _sem;
 };

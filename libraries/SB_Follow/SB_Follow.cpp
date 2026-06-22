@@ -90,33 +90,37 @@ void SB_Follow::target_status_data_update()
     // }
     
     //判断是否有数据，如果有则返回数据
-    if (AP_HAL::millis() - ap_radar->get_peer(id).ELRS_data_update < 2000){
-
-        target_loc          = ap_radar->get_peer(id).location;
-        target_loc_original = ap_radar->get_peer(id).location;
-        target_loc_form = ap_radar->get_peer(id).location_form;
+    // 一次性加锁拷贝 peer 到 tmp（在 _state_sem 之外取，避免两锁嵌套），
+    // 后续读 tmp、写 target_* 时再取 SB_Follow::_state_sem
+    radar_peer_t tmp;
+    bool have_peer = ap_radar->get_peer_locked(id, tmp);
+    if (have_peer && (AP_HAL::millis() - tmp.ELRS_data_update < 2000)){
+        WITH_SEMAPHORE(_state_sem);
+        target_loc          = tmp.location;
+        target_loc_original = tmp.location;
+        target_loc_form = tmp.location_form;
 
         target_loc_original.alt = target_loc_form.alt;
 
-        target_speed        = (float)(ap_radar->get_peer(id).speed) * 0.01;//单位转换为m/s
-        target_compass_yaw  = ap_radar->get_peer(id).heading * 0.1; //单位转换为0 ~ 360
-        
-        target_nav_roll_cd = ap_radar->get_peer(id).target_nav_roll_cd;
+        target_speed        = (float)(tmp.speed) * 0.01;//单位转换为m/s
+        target_compass_yaw  = tmp.heading * 0.1; //单位转换为0 ~ 360
 
-        formation_mode  = ap_radar->get_peer(id).from_mode;
-        target_sysid    = ap_radar->get_peer(id).sys_id;
-        radar_time_cycle = ap_radar->get_peer(id).time_cycle;
+        target_nav_roll_cd = tmp.target_nav_roll_cd;
+
+        formation_mode  = tmp.from_mode;
+        target_sysid    = tmp.sys_id;
+        radar_time_cycle = tmp.time_cycle;
 
         radar_to_fly_time_cycle = AP_HAL::millis() - time_cycle;
-        radar_lost_pack = ap_radar->get_peer(id).lost_pack;
-        
-        elrs_target_dist_error = ap_radar->get_peer(id).target_distance_control_error;
+        radar_lost_pack = tmp.lost_pack;
 
-        target_gps_yaw = ap_radar->get_peer(id).target_gps_yaw * 0.01;
-        curr_gps_yaw = ap_radar->get_peer(id).curr_gps_yaw * 0.01;
-        target_bearing_yaw = ap_radar->get_peer(id).target_bearing_yaw * 0.01;
+        elrs_target_dist_error = tmp.target_distance_control_error;
 
-        error_num_type = ap_radar->get_peer(id).error_num_type;
+        target_gps_yaw = tmp.target_gps_yaw * 0.01;
+        curr_gps_yaw = tmp.curr_gps_yaw * 0.01;
+        target_bearing_yaw = tmp.target_bearing_yaw * 0.01;
+
+        error_num_type = tmp.error_num_type;
         time_cycle = AP_HAL::millis();
     }else{
         error_num_type  =  CURR_FORMATION_BOARD_ERROR;
@@ -151,7 +155,10 @@ void SB_Follow::target_status_data_update()
     
         
         
-    target_loc =  ap_radar->get_peer(id).location_form;
+    {
+        WITH_SEMAPHORE(_state_sem);
+        target_loc = tmp.location_form;
+    }
     wander_radius = 100;
     //获取主机偏离角
     target_turn_yaw = wrap_360_cd(target_gps_yaw - ahrs.yaw_sensor);

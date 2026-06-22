@@ -96,19 +96,42 @@ void AP_Radar::handle_msp(const MSP::msp_radar_pos_message_t &pkt)
 
 void AP_Radar::update_state(const Radar_state &state)
 {
+    WITH_SEMAPHORE(_state_sem);
     _state = state;
+    _last_update_ms = AP_HAL::millis();
+}
+
+void AP_Radar::update_peer(uint8_t id, const radar_peer_t &peer)
+{
+    if (id >= RADAR_MAX_PEERS) {
+        return;
+    }
+    WITH_SEMAPHORE(_state_sem);
+    _state.peers[id] = peer;
     _last_update_ms = AP_HAL::millis();
 }
 
 radar_peer_t AP_Radar::get_peer(uint8_t id)
 {
+    WITH_SEMAPHORE(_state_sem);
     return _state.peers[id];
+}
+
+bool AP_Radar::get_peer_locked(uint8_t id, radar_peer_t &out)
+{
+    if (id >= RADAR_MAX_PEERS) {
+        return false;
+    }
+    WITH_SEMAPHORE(_state_sem);
+    out = _state.peers[id];
+    return true;
 }
 
 bool AP_Radar::get_peer_healthy(uint8_t id)
 {
     // return _state.peers[id].last_update > (AP_HAL::millis() - 3000) &&
     //     !_state.peers[id].location.is_zero();
+    WITH_SEMAPHORE(_state_sem);
     return !_state.peers[id].location.is_zero();
 }
 
