@@ -1838,8 +1838,10 @@ void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y) //雷达功能
     WITH_SEMAPHORE(ahrs.get_semaphore());
     ahrs.get_relative_position_D_home(alt_yes);
     Location loc;
-    if (ahrs.get_location(loc) && ap_radar->get_peer_healthy(id)) {
-        const Location &peer_loc = ap_radar->get_peer(id).location;
+    radar_peer_t peer;
+    // 一次性原子读取 peer(由 RADAR_PEER 填充),避免 get_peer_healthy 判定与取值分两次加锁导致的快照撕裂
+    if (ahrs.get_location(loc) && ap_radar->get_peer_locked(id, peer) && !peer.location.is_zero()) {
+        const Location &peer_loc = peer.location;
         float distance = loc.get_distance(peer_loc);
         ftype vertical_distance;
         // if (!peer_loc.get_alt_distance(loc, vertical_distance)) {
