@@ -5837,11 +5837,11 @@ void GCS_MAVLINK::send_elrs_data() const
     const int32_t home_lon          = 1;
     // gcs().send_text(MAV_SEVERITY_INFO,"send ELRS_DATA");
     mavlink_msg_elrs_data_send(chan,
-                               sysid, off_alt, interval, from_mode, filt_factor, min_alt,
-                               home_distance_diff, open_follow, armed, curr_nav_roll_cd,
                                throttle_input, yaw_input, home_lat, home_lon,
-                               rel_alt_cm, ground_course_cd,
-                               fix_type, num_sats, gps_lat, gps_lon, speed_cms);
+                               gps_lat, gps_lon, home_distance_diff, curr_nav_roll_cd,
+                               rel_alt_cm, ground_course_cd, speed_cms,
+                               sysid, off_alt, interval, from_mode, filt_factor, min_alt,
+                               open_follow, armed, fix_type, num_sats);
 }
 #endif  // SB_FOLLOW_ENABLED
 
