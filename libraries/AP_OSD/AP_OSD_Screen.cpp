@@ -1828,6 +1828,16 @@ void AP_OSD_Screen::draw_home(uint8_t x, uint8_t y)
     }
 }
 
+// ===== 仿真测试：draw_radar 本机(own)假数据（临时，测试完成后整段删除）=====
+// 开关置 1 启用本机假数据，置 0 用真实 AHRS 数据（正常逻辑）。
+// 启用后用下面四个宏设置本机 纬度/经度/高度/航向；peer 数据始终走模块发来的 RADAR_PEER。
+#define AP_OSD_RADAR_FAKE_OWN_ENABLED   0
+#define AP_OSD_RADAR_FAKE_OWN_LAT_DEG   39.904200    // 本机纬度(°)
+#define AP_OSD_RADAR_FAKE_OWN_LON_DEG   116.407400   // 本机经度(°)
+#define AP_OSD_RADAR_FAKE_OWN_ALT_M     100.0        // 本机高度(m)
+#define AP_OSD_RADAR_FAKE_OWN_YAW_DEG   0.0          // 本机航向(°)：测试取 0=机头朝北，使箭头直接指向绝对方位便于核对
+// ==========================================================================
+
 void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y) //雷达功能
 {
     float alt_yes;
@@ -1839,8 +1849,20 @@ void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y) //雷达功能
     ahrs.get_relative_position_D_home(alt_yes);
     Location loc;
     radar_peer_t peer;
-    // 一次性原子读取 peer(由 RADAR_PEER 填充),避免 get_peer_healthy 判定与取值分两次加锁导致的快照撕裂
-    if (ahrs.get_location(loc) && ap_radar->get_peer_locked(id, peer) && !peer.location.is_zero()) {
+#if AP_OSD_RADAR_FAKE_OWN_ENABLED
+    // 仿真测试：伪造本机位置/高度/航向（peer 仍由模块经 RADAR_PEER 发送）
+    loc = Location((int32_t)(AP_OSD_RADAR_FAKE_OWN_LAT_DEG * 1e7),
+                   (int32_t)(AP_OSD_RADAR_FAKE_OWN_LON_DEG * 1e7),
+                   (int32_t)(AP_OSD_RADAR_FAKE_OWN_ALT_M * 100),
+                   Location::AltFrame::ABSOLUTE);
+    alt_yes = -(float)AP_OSD_RADAR_FAKE_OWN_ALT_M;          // 本机相对 home 高度（D 向下为负）
+    const int32_t yaw_cd = (int32_t)ahrs.yaw_sensor;
+    const bool own_ok = true;
+#else
+    const int32_t yaw_cd = ahrs.yaw_sensor;
+    const bool own_ok = ahrs.get_location(loc);
+#endif
+    if (own_ok && ap_radar->get_peer_locked(id, peer) && !peer.location.is_zero()) {
         const Location &peer_loc = peer.location;
         float distance = loc.get_distance(peer_loc);
         ftype vertical_distance;
@@ -1852,13 +1874,14 @@ void AP_OSD_Screen::draw_radar(uint8_t x, uint8_t y) //雷达功能
         // vertical_distance = -alt_yes - (float)(peer_loc.alt) * 0.0001;
         vertical_distance =  -alt_yes - (float)(peer_loc.alt) * 0.01;
 
-        int32_t angle = wrap_360_cd(loc.get_bearing_to(peer_loc) - ahrs.yaw_sensor);
+        int32_t angle = wrap_360_cd((loc.get_bearing_to(peer_loc) - yaw_cd));
         int32_t interval = 36000 / SYMBOL(SYM_ARROW_COUNT);
         if (distance < 2.0f) {
             //avoid fast rotating arrow at small distances
             angle = 0;
         }
-        char arrow = SYMBOL(SYM_ARROW_START) + ((angle + interval / 2) / interval) % SYMBOL(SYM_ARROW_COUNT);
+        // 为什么要18000- 是因为默认0是在底部，需要进行旋转+方向变换 利用的计算 (Π-θ)  因为sin(Π-θ) = sin(θ)  cos(Π-θ) = -cos(θ) 刚好对应上
+        char arrow = SYMBOL(SYM_ARROW_START) + ((wrap_360_cd(18000 - angle) + interval / 2) / interval) % SYMBOL(SYM_ARROW_COUNT);
         backend->write(x, y, false, "%c%c", id + 65, arrow);
         draw_distance(x+2, y, distance);
         draw_vdistance(x+1, y+1, vertical_distance);
