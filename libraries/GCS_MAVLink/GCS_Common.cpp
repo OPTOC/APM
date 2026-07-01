@@ -5784,7 +5784,8 @@ void GCS_MAVLINK::send_elrs_data() const
             gps_lat = loc.lat;
             gps_lon = loc.lng;
             speed_cms = (uint16_t)(gps.ground_speed() * 100);
-            ground_course_cd = (uint16_t)gps.ground_course_cd();
+            gps.ground_speed() * 100;
+            ground_course_cd = (uint16_t)(ahrs.yaw_sensor * 0.1);
         }
     }
 
@@ -5898,6 +5899,12 @@ void GCS_MAVLINK::handle_radar_peer(const mavlink_message_t &msg)
     peer.filt_factor     = pkt.filt_factor;
     peer.min_alt         = pkt.min_alt;
     peer.home_distance_diff = pkt.home_distance_diff;
+
+    static uint8_t data_count = 0;
+    if(data_count++ > 10){
+        // gcs().send_text(MAV_SEVERITY_INFO, "radar_peer: id=%d, lon=%ld, lat=%ld, alt=%ld\n", pkt.sys_id, pkt.lon, pkt.lat, pkt.alt);
+        data_count = 0;
+    }
     ap_radar->update_peer(id, peer);
 
     // 业务调用：改本机 AP_Param（与原 AP_Radar_MSP::handle_msp 行为一致）。

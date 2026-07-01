@@ -151,9 +151,7 @@ void SB_Follow::target_status_data_update()
     curr_home_loc = ahrs.get_home();        //获取当前home位置
 
     //获取与目标间的距离
-    Distance_from_target = curr_loc.get_distance(target_loc);
-    
-        
+    Distance_from_target = curr_loc.get_distance(target_loc);  
         
     {
         WITH_SEMAPHORE(_state_sem);
@@ -197,7 +195,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     // float target_distance_error = curr_distance - target_distance_control_new;
     float target_distance_error = elrs_target_dist_error;
-    // DBGF("T_dis %f ", target_distance_error);
+    // DBGF("T_dis %f %f %ld", target_distance_error,_curr_distance,ahrs.yaw_sensor);
 
     //近距离的时候要缩小I的总量，防止超调
     if(target_distance_error < 40)
@@ -227,7 +225,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     //     target_speed_filt = lowPassFilter(target_speed_filt,target_speed,0.1);
     // else
         target_speed_filt = target_speed;
-
+    
     target_speed_control = target_speed_filt + pos_out;
     // 出问题时，限制速度
     if(error_num_type > 30)
@@ -237,7 +235,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
 
     float curr_speed_error = target_speed_control - groundspeed.length();   //获取速度误差
 
-
+    DBGF("Ts %f %f %f", curr_speed_error,pos_out,target_speed);
     int16_t target_bearing_yaw_symbol = abs(wrap_180(ahrs.roll_sensor * 0.01));
 
 //近距离的时候要缩小I的总量，防止超调
