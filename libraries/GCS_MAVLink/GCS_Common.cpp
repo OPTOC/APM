@@ -5784,8 +5784,8 @@ void GCS_MAVLINK::send_elrs_data() const
             gps_lat = loc.lat;
             gps_lon = loc.lng;
             speed_cms = (uint16_t)(gps.ground_speed() * 100);
-            gps.ground_speed() * 100;
-            ground_course_cd = (uint16_t)(ahrs.yaw_sensor * 0.1);
+           
+            // ground_course_cd = (uint16_t)(ahrs.yaw_sensor * 0.1);
         }
     }
 
