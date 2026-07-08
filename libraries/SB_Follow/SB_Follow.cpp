@@ -357,7 +357,7 @@ uint8_t SB_Follow::sb_alter_from_mode(uint8_t sb_alter_from_mode)
 {
     if(sb_alter_from_mode != _from_mode){
         from_mode_old = _from_mode;
-        AP_Param::set_and_save_by_name("CHASE_FMODE",sb_alter_from_mode);
+        AP_Param::set_and_save_by_name("CHASE_FORM",sb_alter_from_mode);
     }
     
     return SB_FOLLOW_OK;

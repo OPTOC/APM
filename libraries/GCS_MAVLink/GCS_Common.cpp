@@ -5909,6 +5909,8 @@ void GCS_MAVLINK::handle_radar_peer(const mavlink_message_t &msg)
 
     // 业务调用：改本机 AP_Param（与原 AP_Radar_MSP::handle_msp 行为一致）。
     // target_status_data_update 已由主循环 20Hz 调度，此处不再调用。
+    gcs().send_text(MAV_SEVERITY_INFO, "cid %d sid %d from %d", pkt.curr_id, pkt.sys_id,pkt.from_mode);
+                    
     SB_Follow *sb_follow = AP::sb_follow();
     if (sb_follow != nullptr) {
         WITH_SEMAPHORE(sb_follow->_state_sem);

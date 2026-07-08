@@ -831,6 +831,7 @@ void* Util::last_crash_dump_ptr() const
 #if HAL_ENABLE_DFU_BOOT && !defined(HAL_BOOTLOADER_BUILD)
 void Util::boot_to_dfu()
 {
+    gcs().send_text(MAV_SEVERITY_ERROR, "Failed to reboot to DFU");
     hal.util->persistent_data.boot_to_dfu = true;
     stm32_watchdog_save((uint32_t *)&hal.util->persistent_data, (sizeof(hal.util->persistent_data)+3)/4);
     hal.scheduler->reboot(false);
