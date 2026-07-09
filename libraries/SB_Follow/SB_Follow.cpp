@@ -193,8 +193,8 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
     target_distance_control_new -= (0.01f * _filt_factor);
     target_distance_control_new = MAX(target_distance_control_new,target_distance_control);
 
-    // float target_distance_error = curr_distance - target_distance_control_new;
-    float target_distance_error = elrs_target_dist_error;
+    float target_distance_error = curr_distance - target_distance_control_new;
+    // float target_distance_error = elrs_target_dist_error;
     // DBGF("T_dis %f %f %ld", target_distance_error,_curr_distance,ahrs.yaw_sensor);
 
     //近距离的时候要缩小I的总量，防止超调
@@ -205,6 +205,7 @@ uint8_t SB_Follow::control_data_ground_update(float* speed_out, float dt)
         scaler_i = constrain_float(scaler_i,0.15f,1.0f);
 
         pos_pid_control.set_scaler_I( scaler_i);
+        pos_pid_control.overshoot_scaler_I(scaler_i);
     }
     
     float _pos_out = pos_pid_control.get_pid(target_distance_error,1);

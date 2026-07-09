@@ -5799,13 +5799,13 @@ void GCS_MAVLINK::send_elrs_data() const
         ground_course_cd = (uint16_t)(ahrs.yaw_sensor * 0.1f); // 0~36000
     }
 
-    // 3. 有空速计则覆盖 speed_cms
-    if (AP::ahrs().using_airspeed_sensor()) {
-        float airspeed_ms = 0.0f;
-        if (AP::ahrs().airspeed_estimate(airspeed_ms)) {
-            speed_cms = (uint16_t)(airspeed_ms * 100); // cm/s
-        }
-    }
+    // // 3. 有空速计则覆盖 speed_cms
+    // if (AP::ahrs().using_airspeed_sensor()) {
+    //     float airspeed_ms = 0.0f;
+    //     if (AP::ahrs().airspeed_estimate(airspeed_ms)) {
+    //         speed_cms = (uint16_t)(airspeed_ms * 100); // cm/s
+    //     }
+    // }
 
     // 4. 打包发送：读取 SB_Follow 内部状态，与 target_status_data_update(主循环)写入互斥
     int8_t  interval;
